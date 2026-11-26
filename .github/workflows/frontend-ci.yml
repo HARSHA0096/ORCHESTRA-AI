@@ -3,18 +3,20 @@ name: Frontend CI
 on:
   push:
     paths:
+      - '.github/workflows/frontend-ci.yml'
       - 'src/**'
       - 'public/**'
       - 'package.json'
-      - 'package-lock.json'
+      - 'pnpm-lock.yaml'
       - 'vite.config.*'
       - 'tsconfig*.json'
   pull_request:
     paths:
+      - '.github/workflows/frontend-ci.yml'
       - 'src/**'
       - 'public/**'
       - 'package.json'
-      - 'package-lock.json'
+      - 'pnpm-lock.yaml'
       - 'vite.config.*'
       - 'tsconfig*.json'
 
@@ -23,9 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+          run_install: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-      - run: npm ci --legacy-peer-deps
-      - run: npm run build
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
