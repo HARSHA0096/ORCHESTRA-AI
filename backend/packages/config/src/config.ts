@@ -61,6 +61,12 @@ export interface Config {
   queue: {
     prefix: string;
   };
+  deployment: {
+    trustProxy: boolean;
+  };
+  observability: {
+    sentryDsn?: string;
+  };
 }
 
 export const config: Config = {
@@ -104,5 +110,11 @@ export const config: Config = {
   },
   queue: {
     prefix: env.QUEUE_PREFIX,
+  },
+  deployment: {
+    trustProxy: env.TRUST_PROXY,
+  },
+  observability: {
+    sentryDsn: env.SENTRY_DSN,
   },
 };
