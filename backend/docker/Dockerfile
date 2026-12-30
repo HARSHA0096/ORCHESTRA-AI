@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 RUN corepack enable && corepack prepare pnpm@12.4.1 --activate
 WORKDIR /app
 
@@ -26,7 +26,7 @@ RUN npx prisma generate --schema=prisma/schema.prisma
 RUN pnpm -r build
 
 # ── Production ──
-FROM node:22-alpine AS production
+FROM node:26-alpine AS production
 RUN addgroup -S orchestra && adduser -S orchestra -G orchestra
 WORKDIR /app
 
