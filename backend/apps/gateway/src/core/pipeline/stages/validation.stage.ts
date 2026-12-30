@@ -46,7 +46,10 @@ export class ValidationStage extends BasePipelineStage {
     };
 
     context.status = 'validated';
-    log.debug({ requestId: context.requestId, tokenEstimate: context.promptMetadata.promptTokenEstimate }, 'Validation passed');
+    log.debug(
+      { requestId: context.requestId, tokenEstimate: context.promptMetadata.promptTokenEstimate },
+      'Validation passed',
+    );
     return context;
   }
 }
