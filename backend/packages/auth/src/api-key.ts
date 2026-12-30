@@ -12,10 +12,7 @@ export function generateApiKey(): ApiKeyData {
 }
 
 export function hashApiKey(raw: string): string {
-  return crypto
-    .createHmac('sha256', config.apiKey.salt)
-    .update(raw)
-    .digest('hex');
+  return crypto.createHmac('sha256', config.apiKey.salt).update(raw).digest('hex');
 }
 
 export function maskApiKey(raw: string): string {
