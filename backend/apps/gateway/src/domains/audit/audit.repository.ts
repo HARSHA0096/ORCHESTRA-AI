@@ -12,7 +12,7 @@ export class AuditRepository {
     ipAddress?: string;
     userAgent?: string;
   }) {
-    return prisma.auditLog.create({ data: { ...data, metadata: data.metadata ?? undefined } });
+    return prisma.auditLog.create({ data: { ...data, metadata: (data.metadata ?? undefined) as never } });
   }
 
   async findByOrgId(
