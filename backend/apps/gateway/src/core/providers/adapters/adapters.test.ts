@@ -3,7 +3,9 @@ import Fastify from 'fastify';
 
 vi.mock('@orchestra/database', () => ({
   prisma: {
-    project: { findFirst: vi.fn().mockResolvedValue({ id: 'project-1', organizationId: 'organization-1' }) },
+    project: {
+      findFirst: vi.fn().mockResolvedValue({ id: 'project-1', organizationId: 'organization-1' }),
+    },
     provider: { findFirst: vi.fn().mockResolvedValue(null) },
     budget: { findFirst: vi.fn().mockResolvedValue(null) },
     requestEvent: { create: vi.fn().mockResolvedValue({ id: 'request-event-1' }) },
@@ -24,14 +26,21 @@ describe('OpenAIAdapter', () => {
   });
 
   it('sends the normalized chat request and maps the OpenAI response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      id: 'chatcmpl-test',
-      choices: [{
-        message: { content: 'Hello', tool_calls: [] },
-        finish_reason: 'stop',
-      }],
-      usage: { prompt_tokens: 12, completion_tokens: 4, total_tokens: 16 },
-    }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: 'chatcmpl-test',
+          choices: [
+            {
+              message: { content: 'Hello', tool_calls: [] },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: { prompt_tokens: 12, completion_tokens: 4, total_tokens: 16 },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await new OpenAIAdapter().generate({
@@ -94,22 +103,47 @@ describe('OpenAIAdapter', () => {
       'data: {"id":"chatcmpl-stream","choices":[],"usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10}}\n\n',
       'data: [DONE]\n\n',
     ].join('');
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(sse, {
-      status: 200,
-      headers: { 'content-type': 'text/event-stream' },
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(sse, {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        }),
+      ),
+    );
 
     const chunks = [];
     for await (const chunk of new OpenAIAdapter().stream({
-      requestId: 'request-stream', correlationId: 'correlation-stream', executionId: 'execution-stream',
-      requestType: 'chat', streaming: true, status: 'received', retryCount: 0, maxRetries: 0,
-      currentStage: 'provider', stages: [], timestamp: new Date().toISOString(), startedAt: Date.now(),
-      executionDurationMs: 0, headers: {}, ipAddress: '127.0.0.1', userAgent: 'test', model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: 'Hello' }], metadata: {}, customMetadata: {},
-    })) chunks.push(chunk);
+      requestId: 'request-stream',
+      correlationId: 'correlation-stream',
+      executionId: 'execution-stream',
+      requestType: 'chat',
+      streaming: true,
+      status: 'received',
+      retryCount: 0,
+      maxRetries: 0,
+      currentStage: 'provider',
+      stages: [],
+      timestamp: new Date().toISOString(),
+      startedAt: Date.now(),
+      executionDurationMs: 0,
+      headers: {},
+      ipAddress: '127.0.0.1',
+      userAgent: 'test',
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: 'Hello' }],
+      metadata: {},
+      customMetadata: {},
+    }))
+      chunks.push(chunk);
 
     expect(chunks.map((chunk) => chunk.content).join('')).toBe('Hello world');
-    expect(chunks.at(-1)).toMatchObject({ provider: 'openai', model: 'gpt-4o-mini', usage: { promptTokens: 8, completionTokens: 2, totalTokens: 10 } });
+    expect(chunks.at(-1)).toMatchObject({
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      usage: { promptTokens: 8, completionTokens: 2, totalTokens: 10 },
+    });
     expect(chunks[1]).toMatchObject({ finishReason: 'stop' });
   });
 
@@ -117,7 +151,10 @@ describe('OpenAIAdapter', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     await expect(new OpenAIAdapter().health()).resolves.toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith('https://api.openai.com/v1/models', expect.objectContaining({ headers: { Authorization: 'Bearer test-openai-key' } }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.openai.com/v1/models',
+      expect.objectContaining({ headers: { Authorization: 'Bearer test-openai-key' } }),
+    );
   });
 
   it('throws a sanitized timeout error when the OpenAI request times out', async () => {
@@ -191,9 +228,17 @@ describe('OpenAIAdapter', () => {
   });
 
   it('maps OpenAI provider status errors to sanitized codes', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      error: { message: 'Invalid API key' },
-    }), { status: 401, headers: { 'content-type': 'application/json' } })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: { message: 'Invalid API key' },
+          }),
+          { status: 401, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
 
     await expect(
       new OpenAIAdapter().generate({
@@ -229,7 +274,8 @@ describe('OpenAIAdapter', () => {
   it('validates invalid chat completion payloads before sending to OpenAI', async () => {
     const app = Fastify();
     app.setErrorHandler((error, _request, reply) => {
-      if ((error as any).statusCode === 400 || (error as any).name === 'ValidationError') {
+      const err = error as { statusCode?: number; name?: string };
+      if (err.statusCode === 400 || err.name === 'ValidationError') {
         return reply.status(400).send({
           success: false,
           message: 'Validation failed',
@@ -237,7 +283,9 @@ describe('OpenAIAdapter', () => {
           error: { code: 'VALIDATION_ERROR' },
         });
       }
-      return reply.status(400).send({ success: false, message: 'Bad Request', error: 'Bad Request' });
+      return reply
+        .status(400)
+        .send({ success: false, message: 'Bad Request', error: 'Bad Request' });
     });
     await app.register(openAiCompatibleRoutes, { prefix: '/v1' });
 
@@ -260,11 +308,16 @@ describe('OpenAIAdapter', () => {
   });
 
   it('returns an OpenAI-compatible chat completion payload for /v1/chat/completions', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      id: 'chatcmpl-route',
-      choices: [{ message: { content: 'Route response' }, finish_reason: 'stop' }],
-      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
-    }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: 'chatcmpl-route',
+          choices: [{ message: { content: 'Route response' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     const app = Fastify();
@@ -287,7 +340,9 @@ describe('OpenAIAdapter', () => {
       id: 'chatcmpl-route',
       object: 'chat.completion',
       model: 'gpt-4o-mini',
-      choices: [{ message: { role: 'assistant', content: 'Route response' }, finish_reason: 'stop' }],
+      choices: [
+        { message: { role: 'assistant', content: 'Route response' }, finish_reason: 'stop' },
+      ],
       usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
     });
   });
