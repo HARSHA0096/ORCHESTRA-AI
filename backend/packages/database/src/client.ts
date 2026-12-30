@@ -3,13 +3,24 @@ import { logger } from '@orchestra/logger';
 
 const log = logger.child({ module: 'database' });
 
+// Prisma's $allModels extension callbacks are generic over every model, so
+// their args cannot be expressed as one concrete type here. This alias keeps
+// that unavoidable `any` in exactly one documented place.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type PrismaExtensionArgs = any;
+type SoftDeleteCallback = {
+  model: string;
+  args: PrismaExtensionArgs;
+  query: (args: PrismaExtensionArgs) => Promise<PrismaExtensionArgs>;
+};
+
 /**
  * Prisma 6 no longer supports the legacy Prisma middleware API. Soft-delete
  * filtering is implemented with a Prisma query extension instead, preserving
  * the previous behavior for read operations without relying on removed APIs.
  */
 class Database {
-  private client: any;
+  private client: PrismaClient;
   private connected = false;
 
   constructor() {
@@ -30,35 +41,46 @@ class Database {
     });
 
     const modelsWithSoftDelete = new Set([
-      'User', 'Organization', 'OrgMembership', 'Project', 'ProjectMember',
-      'ApiKey', 'Provider', 'ProviderModel', 'Notification', 'RequestEvent',
-      'SecurityEvent', 'RecoveryEvent', 'Budget', 'Configuration',
+      'User',
+      'Organization',
+      'OrgMembership',
+      'Project',
+      'ProjectMember',
+      'ApiKey',
+      'Provider',
+      'ProviderModel',
+      'Notification',
+      'RequestEvent',
+      'SecurityEvent',
+      'RecoveryEvent',
+      'Budget',
+      'Configuration',
     ]);
 
     this.client = baseClient.$extends({
       query: {
         $allModels: {
-          async findMany({ model, args, query }: { model: string; args: any; query: (args: any) => Promise<unknown> }) {
+          async findMany({ model, args, query }: SoftDeleteCallback) {
             if (modelsWithSoftDelete.has(model)) {
               args.where = { ...args.where, deletedAt: args.where?.deletedAt ?? null };
             }
             return query(args);
           },
-          async findFirst({ model, args, query }: { model: string; args: any; query: (args: any) => Promise<unknown> }) {
+          async findFirst({ model, args, query }: SoftDeleteCallback) {
             if (modelsWithSoftDelete.has(model)) {
               args.where = { ...args.where, deletedAt: args.where?.deletedAt ?? null };
             }
             return query(args);
           },
-          async findUnique({ model, args, query }: { model: string; args: any; query: (args: any) => Promise<any> }) {
-            const result = await query(args);
+          async findUnique({ model, args, query }: SoftDeleteCallback) {
+            const result = (await query(args)) as { deletedAt?: Date | null } | null;
             if (modelsWithSoftDelete.has(model) && result?.deletedAt !== null) {
               return null;
             }
             return result;
           },
-          async findUniqueOrThrow({ model, args, query }: { model: string; args: any; query: (args: any) => Promise<any> }) {
-            const result = await query(args);
+          async findUniqueOrThrow({ model, args, query }: SoftDeleteCallback) {
+            const result = (await query(args)) as { deletedAt?: Date | null } | null;
             if (modelsWithSoftDelete.has(model) && result?.deletedAt !== null) {
               throw new Error(`${model} record not found`);
             }
@@ -66,7 +88,7 @@ class Database {
           },
         },
       },
-    });
+    }) as unknown as PrismaClient;
   }
 
   async connect(): Promise<void> {
@@ -87,7 +109,7 @@ class Database {
     await this.client.$queryRaw`SELECT 1`;
   }
 
-  getClient(): any {
+  getClient(): PrismaClient {
     return this.client;
   }
 
