@@ -7,7 +7,12 @@ export class ProjectsRepository {
 
   async findByOrgId(orgId: string, skip: number, take: number) {
     const [data, total] = await Promise.all([
-      prisma.project.findMany({ where: { organizationId: orgId, deletedAt: null }, skip, take, orderBy: { createdAt: 'desc' } }),
+      prisma.project.findMany({
+        where: { organizationId: orgId, deletedAt: null },
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+      }),
       prisma.project.count({ where: { organizationId: orgId, deletedAt: null } }),
     ]);
     return { data, total };
@@ -21,7 +26,10 @@ export class ProjectsRepository {
     return prisma.project.create({ data });
   }
 
-  async update(id: string, data: { name?: string; description?: string; status?: 'ACTIVE' | 'INACTIVE' }) {
+  async update(
+    id: string,
+    data: { name?: string; description?: string; status?: 'ACTIVE' | 'INACTIVE' },
+  ) {
     return prisma.project.update({ where: { id }, data });
   }
 
@@ -37,7 +45,11 @@ export class ProjectsRepository {
     return prisma.project.update({ where: { id }, data: { archived: false, status: 'ACTIVE' } });
   }
 
-  async addMember(userId: string, projectId: string, role: 'SUPER_ADMIN' | 'ORG_ADMIN' | 'DEVELOPER' | 'VIEWER' = 'DEVELOPER') {
+  async addMember(
+    userId: string,
+    projectId: string,
+    role: 'SUPER_ADMIN' | 'ORG_ADMIN' | 'DEVELOPER' | 'VIEWER' = 'DEVELOPER',
+  ) {
     return prisma.projectMember.create({ data: { userId, projectId, role } });
   }
 }
