@@ -1,11 +1,12 @@
-import {
-  motion,
-  AnimatePresence,
-  useReducedMotion,
-  type Variants,
-  type Transition,
-} from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, type Variants } from "framer-motion";
 import { type ReactNode } from "react";
+import {
+  EASE,
+  pageVariants,
+  springSnappy,
+  staggerContainer,
+  staggerItem,
+} from "@/lib/motion-constants";
 
 /**
  * Orchestra AI — shared motion primitives.
@@ -17,19 +18,6 @@ import { type ReactNode } from "react";
  *
  * Respects prefers-reduced-motion automatically via useReducedMotion().
  */
-
-export const EASE = [0.16, 1, 0.3, 1] as const; // expo-out, the house easing curve
-
-export const springSnappy: Transition = { type: "spring", stiffness: 420, damping: 32, mass: 0.6 };
-export const springSoft: Transition = { type: "spring", stiffness: 220, damping: 26, mass: 0.8 };
-
-/* ---------------- Page-level transition ---------------- */
-
-export const pageVariants: Variants = {
-  initial: { opacity: 0, y: 14 },
-  enter: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
-  exit: { opacity: 0, y: -8, transition: { duration: 0.2, ease: EASE } },
-};
 
 /** Wrap a route's page content. Animates in on mount and out on route change. */
 export function PageTransition({ id, children }: { id: string; children: ReactNode }) {
@@ -90,16 +78,6 @@ export function Reveal({
 
 /* ---------------- Stagger groups (grids, lists) ---------------- */
 
-export const staggerContainer: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.04 } },
-};
-
-export const staggerItem: Variants = {
-  hidden: { opacity: 0, y: 18, scale: 0.98 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: EASE } },
-};
-
 /** Wrap a grid/list of cards; each direct <StaggerItem> reveals in sequence. */
 export function StaggerGroup({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -147,7 +125,3 @@ export function Pressable({
     </motion.div>
   );
 }
-
-/* ---------------- Animated counters (no fake data — pass real values) ---------------- */
-
-export { motion, AnimatePresence };
