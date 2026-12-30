@@ -23,11 +23,15 @@ export const Route = createFileRoute("/api/projects")({
         const { getStore, newId } = await import("@/lib/api-store.server");
         const body = await request.json().catch(() => null);
         const parsed = createSchema.safeParse(body);
-        if (!parsed.success) return json({ error: "Invalid input", details: parsed.error.flatten() }, 400);
+        if (!parsed.success)
+          return json({ error: "Invalid input", details: parsed.error.flatten() }, 400);
         const project = {
           id: newId(),
           name: parsed.data.name,
-          slug: parsed.data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+          slug: parsed.data.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, ""),
           environment: parsed.data.environment,
           createdAt: new Date().toISOString(),
           requests: 0,
