@@ -11,19 +11,31 @@ export async function apiKeyRoutes(fastify: FastifyInstance): Promise<void> {
   const controller = createApiKeysController(service);
 
   fastify.post('/:projectId/api-keys', {
-    schema: { tags: ['API Keys'], description: 'Generate a new API key', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['API Keys'],
+      description: 'Generate a new API key',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt, validateBody(createApiKeySchema)],
     handler: controller.generate,
   });
 
   fastify.get('/:projectId/api-keys', {
-    schema: { tags: ['API Keys'], description: 'List project API keys', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['API Keys'],
+      description: 'List project API keys',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt],
     handler: controller.list,
   });
 
   fastify.get('/:projectId/api-keys/:apiKeyId', {
-    schema: { tags: ['API Keys'], description: 'Get API key details', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['API Keys'],
+      description: 'Get API key details',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt],
     handler: controller.getById,
   });
