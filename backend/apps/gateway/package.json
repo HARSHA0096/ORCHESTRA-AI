@@ -29,7 +29,8 @@
     "@orchestra/middleware": "workspace:*",
     "@orchestra/shared": "workspace:*",
     "@orchestra/events": "workspace:*",
-    "@orchestra/queue": "workspace:*"
+    "@orchestra/queue": "workspace:*",
+    "zod": "^3.23.0"
   },
   "devDependencies": {
     "tsx": "^4.19.0"
