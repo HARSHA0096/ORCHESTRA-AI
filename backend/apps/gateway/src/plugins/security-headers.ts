@@ -5,7 +5,12 @@ import type { FastifyInstance } from 'fastify';
  * disabled for Swagger UI). HSTS is production-only so local HTTP dev
  * is not broken. /docs gets SAMEORIGIN framing for Swagger UI.
  */
-export function registerSecurityHeaders(app: FastifyInstance, environment: string): void {
+// The gateway uses a custom Pino logger, so its FastifyInstance generics differ
+// from Fastify's default logger type.
+export function registerSecurityHeaders(
+  app: FastifyInstance<any, any, any, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+  environment: string,
+): void {
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
