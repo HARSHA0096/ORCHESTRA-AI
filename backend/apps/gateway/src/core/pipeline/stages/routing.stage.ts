@@ -7,9 +7,12 @@ const log = logger.child({ module: 'stage:routing' });
 
 /**
  * Routing Stage — resolves the provider and model to use.
- * Currently: pass-through (use requested provider/model).
- * Future: smart routing based on cost, latency, availability,
- * load balancing, failover, A/B testing.
+ * Pass-through primary selection (requested provider/model, demo models
+ * to demo). Resilience lives in ProviderStage: per-provider circuit
+ * breaker plus fallback to demo (demo mode) / connected providers on
+ * retryable failures. Limits: no cost/latency scoring or load balancing
+ * yet — there is no live per-provider latency/cost store to score from;
+ * stub providers are never routed to outside demo mode.
  */
 export class RoutingStage extends BasePipelineStage {
   readonly name = 'routing';
@@ -17,21 +20,24 @@ export class RoutingStage extends BasePipelineStage {
   readonly order = 40;
 
   async execute(context: ExecutionContext): Promise<ExecutionContext> {
-    log.debug({ requestId: context.requestId, provider: context.provider, model: context.model }, 'Routing (placeholder)');
+    log.debug(
+      { requestId: context.requestId, provider: context.provider, model: context.model },
+      'Routing (pass-through primary; breaker/fallback in provider stage)',
+    );
 
     // Default: pass-through — use whatever the client specified
     const requestedModel = context.model ?? 'orchestra-demo-model';
-    const demoRequested = requestedModel.startsWith('orchestra-demo') || requestedModel === 'orchestra-fast-demo' || requestedModel === 'orchestra-reasoning-demo';
-    context.resolvedProvider = demoRequested || (!context.provider && config.demo?.enabled) ? 'demo' : (context.provider ?? 'openai');
+    const demoRequested =
+      requestedModel.startsWith('orchestra-demo') ||
+      requestedModel === 'orchestra-fast-demo' ||
+      requestedModel === 'orchestra-reasoning-demo';
+    context.resolvedProvider =
+      demoRequested || (!context.provider && config.demo?.enabled)
+        ? 'demo'
+        : (context.provider ?? 'openai');
     context.resolvedModel = requestedModel;
 
-    // Future: intelligent routing
-    // Future: load balancing
-    // Future: failover chains
-    // Future: A/B testing
-    // Future: cost-optimized routing
-
-    context.metadata['routingStrategy'] = 'pass-through';
+    context.metadata['routingStrategy'] = 'pass-through+circuit-breaker-fallback';
     context.metadata['routedProvider'] = context.resolvedProvider;
     context.metadata['routedModel'] = context.resolvedModel;
     return context;
