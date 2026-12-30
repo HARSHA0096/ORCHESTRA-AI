@@ -40,10 +40,7 @@ async function websocketPluginImpl(fastify: FastifyInstance): Promise<void> {
       const payload = verifyAccessToken(token);
       socket.data['user'] = payload;
 
-      logger.debug(
-        { userId: payload.sub, socketId: socket.id },
-        'WebSocket authenticated',
-      );
+      logger.debug({ userId: payload.sub, socketId: socket.id }, 'WebSocket authenticated');
 
       next();
     } catch (error) {
@@ -64,10 +61,7 @@ async function websocketPluginImpl(fastify: FastifyInstance): Promise<void> {
       return;
     }
 
-    logger.info(
-      { userId: user.sub, socketId: socket.id },
-      'WebSocket client connected',
-    );
+    logger.info({ userId: user.sub, socketId: socket.id }, 'WebSocket client connected');
 
     // Join user's personal room
     void socket.join(`user:${user.sub}`);
