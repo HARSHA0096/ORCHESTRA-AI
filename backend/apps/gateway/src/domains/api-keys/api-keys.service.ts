@@ -33,11 +33,13 @@ export class ApiKeysService {
   async getByProject(projectId: string, pagination: PaginationInput) {
     const { skip, take } = paginate(pagination.page, pagination.perPage);
     const { data, total } = await this.repo.findByProjectId(projectId, skip, take);
-    const masked = data.map((key: { keyPrefix: string; keyHash?: string; [key: string]: unknown }) => ({
-      ...key,
-      keyPrefix: key.keyPrefix,
-      keyHash: undefined,
-    }));
+    const masked = data.map(
+      (key: { keyPrefix: string; keyHash?: string; [key: string]: unknown }) => ({
+        ...key,
+        keyPrefix: key.keyPrefix,
+        keyHash: undefined,
+      }),
+    );
     return { data: masked, meta: buildPaginatedMeta(total, pagination.page, pagination.perPage) };
   }
 
