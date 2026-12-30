@@ -5,7 +5,9 @@ export const gatewayRequestSchema = z.object({
   provider: z.string().optional(),
   model: z.string().optional(),
   projectId: z.string().optional(),
-  requestType: z.enum(['completion', 'chat', 'embedding', 'image', 'audio', 'moderation']).optional(),
+  requestType: z
+    .enum(['completion', 'chat', 'embedding', 'image', 'audio', 'moderation'])
+    .optional(),
   streaming: z.boolean().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   temperature: z.number().optional(),
@@ -21,11 +23,15 @@ const chatMessageSchema = z.object({
   content: z.string(),
   name: z.string().optional(),
   tool_call_id: z.string().optional(),
-  tool_calls: z.array(z.object({
-    id: z.string(),
-    type: z.literal('function'),
-    function: z.object({ name: z.string(), arguments: z.string() }),
-  })).optional(),
+  tool_calls: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.literal('function'),
+        function: z.object({ name: z.string(), arguments: z.string() }),
+      }),
+    )
+    .optional(),
 });
 
 const toolSchema = z.object({
