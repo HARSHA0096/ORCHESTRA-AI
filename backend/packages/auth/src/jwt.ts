@@ -34,7 +34,9 @@ export function verifyAccessToken(token: string): JwtPayload {
   }
 }
 
-export function verifyRefreshToken(token: string): RefreshTokenInput & { iat: number; exp: number } {
+export function verifyRefreshToken(
+  token: string,
+): RefreshTokenInput & { iat: number; exp: number } {
   try {
     const decoded = jwt.verify(token, config.jwt.refreshSecret, {
       issuer: 'orchestra-ai',
