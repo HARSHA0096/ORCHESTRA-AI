@@ -17,11 +17,11 @@ export class OrganizationsRepository {
     });
   }
 
-  async create(data: Record<string, unknown>) {
+  async create(data: Parameters<typeof prisma.organization.create>[0]['data']) {
     return prisma.organization.create({ data });
   }
 
-  async update(id: string, data: Record<string, unknown>) {
+  async update(id: string, data: Parameters<typeof prisma.organization.update>[0]['data']) {
     return prisma.organization.update({ where: { id }, data });
   }
 
