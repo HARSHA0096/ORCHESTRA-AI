@@ -1,7 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { authenticateJwt } from '@orchestra/middleware';
 import { validateBody } from '@orchestra/middleware';
-import { registerSchema, loginSchema, refreshTokenSchema, updateProfileSchema } from '@orchestra/validation';
+import {
+  registerSchema,
+  loginSchema,
+  refreshTokenSchema,
+  updateProfileSchema,
+} from '@orchestra/validation';
 import { IdentityRepository } from './identity.repository.js';
 import { IdentityService } from './identity.service.js';
 import { createIdentityController } from './identity.controller.js';
@@ -32,19 +37,31 @@ export async function identityRoutes(fastify: FastifyInstance): Promise<void> {
 
   // Protected routes
   fastify.post('/logout', {
-    schema: { tags: ['Auth'], description: 'Logout current session', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Auth'],
+      description: 'Logout current session',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt],
     handler: controller.logout,
   });
 
   fastify.get('/me', {
-    schema: { tags: ['Auth'], description: 'Get current user profile', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Auth'],
+      description: 'Get current user profile',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt],
     handler: controller.getProfile,
   });
 
   fastify.patch('/me', {
-    schema: { tags: ['Auth'], description: 'Update current user profile', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Auth'],
+      description: 'Update current user profile',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt, validateBody(updateProfileSchema)],
     handler: controller.updateProfile,
   });
@@ -56,7 +73,11 @@ export async function identityRoutes(fastify: FastifyInstance): Promise<void> {
   });
 
   fastify.delete('/sessions/:sessionId', {
-    schema: { tags: ['Auth'], description: 'Revoke a specific session', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Auth'],
+      description: 'Revoke a specific session',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt],
     handler: controller.revokeSession,
   });
