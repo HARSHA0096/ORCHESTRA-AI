@@ -10,6 +10,9 @@ on:
       - 'pnpm-lock.yaml'
       - 'vite.config.*'
       - 'tsconfig*.json'
+      - 'eslint.config.js'
+      - '.prettierrc'
+      - '.prettierignore'
   pull_request:
     paths:
       - '.github/workflows/frontend-ci.yml'
@@ -19,6 +22,9 @@ on:
       - 'pnpm-lock.yaml'
       - 'vite.config.*'
       - 'tsconfig*.json'
+      - 'eslint.config.js'
+      - '.prettierrc'
+      - '.prettierignore'
 
 jobs:
   build:
@@ -34,4 +40,7 @@ jobs:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (high+ fails)
+        run: pnpm audit --audit-level high
+      - run: pnpm run lint
       - run: pnpm run build
