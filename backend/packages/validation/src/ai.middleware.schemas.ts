@@ -9,7 +9,7 @@ export const aiMiddlewareRequestSchema = z.object({
   topP: z.number().optional(),
   topK: z.number().optional(),
   maxTokens: z.number().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type AiMiddlewareRequestInput = z.infer<typeof aiMiddlewareRequestSchema>;

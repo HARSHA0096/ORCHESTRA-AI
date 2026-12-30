@@ -1,4 +1,4 @@
-import { prisma } from '@orchestra/database';
+import { prisma, type Prisma } from '@orchestra/database';
 
 export class AuditRepository {
   async create(data: {
@@ -12,7 +12,9 @@ export class AuditRepository {
     ipAddress?: string;
     userAgent?: string;
   }) {
-    return prisma.auditLog.create({ data: { ...data, metadata: data.metadata ?? undefined } });
+    return prisma.auditLog.create({
+      data: { ...data, metadata: data.metadata as Prisma.InputJsonValue | undefined },
+    });
   }
 
   async findByOrgId(

@@ -67,7 +67,7 @@ export class ApiKeysService {
       organizationId: orgId,
       projectId,
       scopes: existing.scopes,
-      expiresAt: existing.expiresAt,
+      expiresAt: existing.expiresAt ?? undefined,
       rateLimit: existing.rateLimit,
       createdById: userId,
     });
