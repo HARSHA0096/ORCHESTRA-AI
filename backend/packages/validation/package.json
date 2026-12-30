@@ -6,7 +6,6 @@
   "main": "./dist/index.js",
   "types": "./src/index.ts",
   "dependencies": {
-    "@dataconnect/generated": "file:src/dataconnect-generated",
     "zod": "^3.23.0"
   },
   "scripts": {
