@@ -1,7 +1,12 @@
 import { ConflictError, NotFoundError, ForbiddenError, ErrorCode } from '@orchestra/errors';
 import { eventBus } from '@orchestra/events';
 import { slugify } from '@orchestra/shared';
-import type { CreateOrganizationInput, UpdateOrganizationInput, InviteMemberInput, UpdateMemberRoleInput } from '@orchestra/validation';
+import type {
+  CreateOrganizationInput,
+  UpdateOrganizationInput,
+  InviteMemberInput,
+  UpdateMemberRoleInput,
+} from '@orchestra/validation';
 import { OrganizationsRepository } from './organizations.repository.js';
 import { prisma } from '@orchestra/database';
 
@@ -23,10 +28,12 @@ export class OrganizationsService {
 
   async getUserOrganizations(userId: string) {
     const memberships = await this.repo.findByUserId(userId);
-    return memberships.map((membership: { organization: Record<string, unknown>; role: string }) => ({
-      ...membership.organization,
-      role: membership.role,
-    }));
+    return memberships.map(
+      (membership: { organization: Record<string, unknown>; role: string }) => ({
+        ...membership.organization,
+        role: membership.role,
+      }),
+    );
   }
 
   async getById(orgId: string) {
@@ -56,7 +63,8 @@ export class OrganizationsService {
   async inviteMember(orgId: string, inviterId: string, input: InviteMemberInput) {
     // Find the user by email
     const user = await prisma.user.findFirst({ where: { email: input.email, deletedAt: null } });
-    if (!user) throw new NotFoundError('User not found with this email', ErrorCode.AUTH_USER_NOT_FOUND);
+    if (!user)
+      throw new NotFoundError('User not found with this email', ErrorCode.AUTH_USER_NOT_FOUND);
 
     const existing = await this.repo.findMembership(user.id, orgId);
     if (existing) throw new ConflictError('User is already a member', ErrorCode.ORG_MEMBER_EXISTS);
@@ -70,7 +78,12 @@ export class OrganizationsService {
     });
   }
 
-  async updateMemberRole(orgId: string, userId: string, memberId: string, input: UpdateMemberRoleInput) {
+  async updateMemberRole(
+    orgId: string,
+    userId: string,
+    memberId: string,
+    input: UpdateMemberRoleInput,
+  ) {
     const members = await this.repo.findMembers(orgId);
     const target = members.find((member: { id: string; userId: string }) => member.id === memberId);
     if (!target) throw new NotFoundError('Member not found', ErrorCode.ORG_NOT_FOUND);
