@@ -85,7 +85,15 @@ export class IdentityService {
     if (!user) {
       throw new NotFoundError('User not found', ErrorCode.AUTH_USER_NOT_FOUND);
     }
-    return { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, emailVerified: user.emailVerified, status: user.status, createdAt: user.createdAt };
+    return {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      emailVerified: user.emailVerified,
+      status: user.status,
+      createdAt: user.createdAt,
+    };
   }
 
   async updateProfile(userId: string, data: UpdateProfileInput) {
@@ -96,15 +104,25 @@ export class IdentityService {
 
   async getSessions(userId: string) {
     const sessions = await this.repo.findSessionsByUserId(userId);
-    return sessions.map((session: { id: string; ipAddress: string | null; userAgent: string | null; deviceName: string | null; createdAt: Date; expiresAt: Date; isActive: boolean }) => ({
-      id: session.id,
-      ipAddress: session.ipAddress,
-      userAgent: session.userAgent,
-      deviceName: session.deviceName,
-      createdAt: session.createdAt,
-      expiresAt: session.expiresAt,
-      isActive: session.isActive,
-    }));
+    return sessions.map(
+      (session: {
+        id: string;
+        ipAddress: string | null;
+        userAgent: string | null;
+        deviceName: string | null;
+        createdAt: Date;
+        expiresAt: Date;
+        isActive: boolean;
+      }) => ({
+        id: session.id,
+        ipAddress: session.ipAddress,
+        userAgent: session.userAgent,
+        deviceName: session.deviceName,
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+        isActive: session.isActive,
+      }),
+    );
   }
 
   async revokeSession(userId: string, sessionId: string) {
