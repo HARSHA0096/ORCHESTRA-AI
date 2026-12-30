@@ -1,0 +1,15 @@
+# Local environment / secrets (never commit real values)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies / build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+coverage/
+*.log
+*.tsbuildinfo
