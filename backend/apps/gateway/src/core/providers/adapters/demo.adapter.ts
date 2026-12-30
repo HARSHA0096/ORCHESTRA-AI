@@ -1,16 +1,56 @@
 import { createHash } from 'node:crypto';
 import { BaseProviderAdapter } from '../provider.interface.js';
-import type { ExecutionContext, ProviderResponse, StreamChunk, ProviderModelInfo, ProviderCapabilities } from '../../shared/types.js';
+import type {
+  ExecutionContext,
+  ProviderResponse,
+  StreamChunk,
+  ProviderModelInfo,
+  ProviderCapabilities,
+} from '../../shared/types.js';
 
 const MODELS: ProviderModelInfo[] = [
-  { id: 'orchestra-demo-model', name: 'Orchestra Demo Model', contextWindow: 128000, maxOutputTokens: 8192, inputCostPer1k: 0.001, outputCostPer1k: 0.002, capabilities: ['chat', 'streaming', 'tools', 'json'] },
-  { id: 'orchestra-fast-demo', name: 'Orchestra Fast Demo', contextWindow: 64000, maxOutputTokens: 4096, inputCostPer1k: 0.001, outputCostPer1k: 0.002, capabilities: ['chat', 'streaming'] },
-  { id: 'orchestra-reasoning-demo', name: 'Orchestra Reasoning Demo', contextWindow: 128000, maxOutputTokens: 8192, inputCostPer1k: 0.001, outputCostPer1k: 0.002, capabilities: ['chat', 'streaming', 'tools', 'json'] },
-  { id: 'orchestra-demo-failure', name: 'Orchestra Demo Failure', contextWindow: 64000, maxOutputTokens: 4096, inputCostPer1k: 0.001, outputCostPer1k: 0.002, capabilities: ['chat', 'streaming'] },
+  {
+    id: 'orchestra-demo-model',
+    name: 'Orchestra Demo Model',
+    contextWindow: 128000,
+    maxOutputTokens: 8192,
+    inputCostPer1k: 0.001,
+    outputCostPer1k: 0.002,
+    capabilities: ['chat', 'streaming', 'tools', 'json'],
+  },
+  {
+    id: 'orchestra-fast-demo',
+    name: 'Orchestra Fast Demo',
+    contextWindow: 64000,
+    maxOutputTokens: 4096,
+    inputCostPer1k: 0.001,
+    outputCostPer1k: 0.002,
+    capabilities: ['chat', 'streaming'],
+  },
+  {
+    id: 'orchestra-reasoning-demo',
+    name: 'Orchestra Reasoning Demo',
+    contextWindow: 128000,
+    maxOutputTokens: 8192,
+    inputCostPer1k: 0.001,
+    outputCostPer1k: 0.002,
+    capabilities: ['chat', 'streaming', 'tools', 'json'],
+  },
+  {
+    id: 'orchestra-demo-failure',
+    name: 'Orchestra Demo Failure',
+    contextWindow: 64000,
+    maxOutputTokens: 4096,
+    inputCostPer1k: 0.001,
+    outputCostPer1k: 0.002,
+    capabilities: ['chat', 'streaming'],
+  },
 ];
 
 function inputText(context: ExecutionContext): string {
-  return context.prompt ?? context.messages?.map((m) => `${m.role}: ${m.content}`).join('\n') ?? 'Hello';
+  return (
+    context.prompt ?? context.messages?.map((m) => `${m.role}: ${m.content}`).join('\n') ?? 'Hello'
+  );
 }
 
 function stableNumber(input: string, min: number, max: number): number {
@@ -35,11 +75,23 @@ export class DemoAdapter extends BaseProviderAdapter {
   readonly name = 'demo';
   readonly displayName = 'Orchestra Demo';
   readonly type = 'CUSTOM';
-  protected readonly capabilities: ProviderCapabilities = { streaming: true, vision: false, functions: true, tools: true, json: true, embeddings: false, images: false, audio: false };
+  readonly connectionStatus = 'demo' as const;
+  protected readonly capabilities: ProviderCapabilities = {
+    streaming: true,
+    vision: false,
+    functions: true,
+    tools: true,
+    json: true,
+    embeddings: false,
+    images: false,
+    audio: false,
+  };
 
   async generate(context: ExecutionContext): Promise<ProviderResponse> {
     if ((context.resolvedModel ?? context.model) === 'orchestra-demo-failure') {
-      const error = new Error('Deterministic demo provider failure for recovery testing.') as Error & { errorCode: string; statusCode: number; retryable: boolean };
+      const error = new Error(
+        'Deterministic demo provider failure for recovery testing.',
+      ) as Error & { errorCode: string; statusCode: number; retryable: boolean };
       error.errorCode = 'DEMO_PROVIDER_FAILURE';
       error.statusCode = 503;
       error.retryable = true;
@@ -75,6 +127,10 @@ export class DemoAdapter extends BaseProviderAdapter {
     }
   }
 
-  async health(): Promise<boolean> { return true; }
-  async models(): Promise<ProviderModelInfo[]> { return MODELS.map((model) => ({ ...model, capabilities: [...model.capabilities] })); }
+  async health(): Promise<boolean> {
+    return true;
+  }
+  async models(): Promise<ProviderModelInfo[]> {
+    return MODELS.map((model) => ({ ...model, capabilities: [...model.capabilities] }));
+  }
 }
