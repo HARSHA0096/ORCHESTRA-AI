@@ -18,7 +18,10 @@ export class PipelineOrchestrator {
   constructor(stages: PipelineStage[]) {
     // Sort stages by order priority
     this.stages = [...stages].sort((a, b) => a.order - b.order);
-    log.info({ stageCount: this.stages.length, stages: this.stages.map((s) => s.name) }, 'Pipeline initialized');
+    log.info(
+      { stageCount: this.stages.length, stages: this.stages.map((s) => s.name) },
+      'Pipeline initialized',
+    );
   }
 
   async execute(context: ExecutionContext): Promise<ExecutionContext> {
@@ -139,7 +142,11 @@ export class PipelineOrchestrator {
     });
 
     log.info(
-      { requestId: current.requestId, totalDurationMs: totalDuration, stagesRun: current.stages.length },
+      {
+        requestId: current.requestId,
+        totalDurationMs: totalDuration,
+        stagesRun: current.stages.length,
+      },
       'Pipeline execution completed',
     );
 
@@ -157,13 +164,19 @@ export class PipelineOrchestrator {
 
   enableStage(name: string): boolean {
     const stage = this.stages.find((s) => s.name === name);
-    if (stage) { stage.enabled = true; return true; }
+    if (stage) {
+      stage.enabled = true;
+      return true;
+    }
     return false;
   }
 
   disableStage(name: string): boolean {
     const stage = this.stages.find((s) => s.name === name);
-    if (stage) { stage.enabled = false; return true; }
+    if (stage) {
+      stage.enabled = false;
+      return true;
+    }
     return false;
   }
 
