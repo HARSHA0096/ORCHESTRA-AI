@@ -1,17 +1,17 @@
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 import { config } from '@orchestra/config';
 import { logger } from '@orchestra/logger';
 
 const log = logger.child({ module: 'redis' });
 
 class RedisClient {
-  private client: any = null;
+  private client: Redis | null = null;
   private connected = false;
 
   async connect(): Promise<void> {
     if (this.connected && this.client) return;
 
-    this.client = new (Redis as any)(config.redis.url, {
+    this.client = new Redis(config.redis.url, {
       maxRetriesPerRequest: 3,
       retryStrategy(times: number) {
         const delay = Math.min(times * 200, 5000);
@@ -53,7 +53,7 @@ class RedisClient {
     }
   }
 
-  getClient(): any {
+  getClient(): Redis {
     if (!this.client) {
       throw new Error('Redis not connected. Call connect() first.');
     }

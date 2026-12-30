@@ -17,6 +17,8 @@ import { redis } from '@orchestra/redis';
 import type { ApiResponse, RequestContext } from '@orchestra/shared';
 
 import { healthPlugin } from './plugins/health.plugin.js';
+import { gatewayMetrics } from './plugins/metrics.js';
+import { registerSecurityHeaders } from './plugins/security-headers.js';
 import { websocketPlugin } from './plugins/websocket.plugin.js';
 import { identityRoutes } from './domains/identity/identity.routes.js';
 import { organizationRoutes } from './domains/organizations/organizations.routes.js';
@@ -32,20 +34,20 @@ import { demoObservabilityRoutes } from './core/gateway/demo.routes.js';
 // ──────────────────────────────────────────────
 // App factory
 // ──────────────────────────────────────────────
+// The concrete Fastify generics depend on the injected Pino logger instance;
+// `any` here is deliberate (see RELEASE-FIX-NOTES.md) and contained to this signature.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
   const app = Fastify({
     loggerInstance: logger,
     requestIdHeader: 'x-request-id',
     genReqId: () => crypto.randomUUID(),
     bodyLimit: config.rateLimit.maxBodySize,
+    // Only enable behind a trusted reverse proxy (TRUST_PROXY=true) so
+    // rate limiting / request.ip use the real client IP safely.
+    trustProxy: config.deployment?.trustProxy ?? false,
   });
 
-  // Process-local operational metrics. These are intentionally lightweight and
-  // complement persisted RequestEvent telemetry with instance-level health data.
-  let totalRequests = 0;
-  let totalErrors = 0;
-  let activeRequests = 0;
-  let totalDurationMs = 0;
 
   // ── Decorate request with custom properties ──
   app.decorateRequest('user', null);
@@ -59,6 +61,7 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
   await app.register(fastifyHelmet, {
     contentSecurityPolicy: false, // Disabled for Swagger UI
   });
+  registerSecurityHeaders(app, config.app.env);
 
   // ────────────────────────────────────────────
   // 2. CORS
@@ -173,35 +176,13 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
   // ────────────────────────────────────────────
   await app.register(healthPlugin);
 
-  // Prometheus-compatible process/request metrics for infrastructure scrapers.
-  // Persisted project telemetry remains available through /api/v1/metrics.
+  // Prometheus metrics: labelled HTTP counters/histogram, provider
+  // outcomes, process gauges (see plugins/metrics.ts).
   app.get('/metrics', async (_request, reply) => {
-    const avgDuration = totalRequests > 0 ? totalDurationMs / totalRequests : 0;
-    const lines = [
-      '# HELP orchestra_http_requests_total Total HTTP requests handled by this gateway process.',
-      '# TYPE orchestra_http_requests_total counter',
-      `orchestra_http_requests_total ${totalRequests}`,
-      '# HELP orchestra_http_errors_total Total HTTP 5xx responses from this gateway process.',
-      '# TYPE orchestra_http_errors_total counter',
-      `orchestra_http_errors_total ${totalErrors}`,
-      '# HELP orchestra_http_requests_active Current in-flight HTTP requests.',
-      '# TYPE orchestra_http_requests_active gauge',
-      `orchestra_http_requests_active ${activeRequests}`,
-      '# HELP orchestra_http_request_duration_ms_average Average HTTP request duration in milliseconds.',
-      '# TYPE orchestra_http_request_duration_ms_average gauge',
-      `orchestra_http_request_duration_ms_average ${avgDuration.toFixed(3)}`,
-      '# HELP orchestra_process_uptime_seconds Gateway process uptime in seconds.',
-      '# TYPE orchestra_process_uptime_seconds gauge',
-      `orchestra_process_uptime_seconds ${process.uptime().toFixed(3)}`,
-      '# HELP orchestra_process_memory_bytes Resident process memory in bytes.',
-      '# TYPE orchestra_process_memory_bytes gauge',
-      `orchestra_process_memory_bytes ${process.memoryUsage().rss}`,
-      '',
-    ].join('\n');
-    return reply.type('text/plain; version=0.0.4; charset=utf-8').send(lines);
+    return reply.type('text/plain; version=0.0.4; charset=utf-8').send(gatewayMetrics.render());
   });
 
-  // ────────────────────────────────────────────
+  // ─
   // 9. Request ID + Correlation ID middleware
   // ────────────────────────────────────────────
   app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -211,7 +192,8 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
     // Correlation ID: use from header or generate new one
     const incomingCorrelationId = request.headers['x-correlation-id'];
     const correlationId =
-      typeof incomingCorrelationId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(incomingCorrelationId)
+      typeof incomingCorrelationId === 'string' &&
+      /^[A-Za-z0-9._:-]{1,128}$/.test(incomingCorrelationId)
         ? incomingCorrelationId
         : crypto.randomUUID();
     reply.header('x-correlation-id', correlationId);
@@ -223,8 +205,7 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
       ip: request.ip,
       userAgent: request.headers['user-agent'] ?? 'unknown',
     };
-    totalRequests += 1;
-    activeRequests += 1;
+    gatewayMetrics.httpStarted();
   });
 
   // ────────────────────────────────────────────
@@ -244,9 +225,12 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
 
   app.addHook('onResponse', async (request: FastifyRequest, reply: FastifyReply) => {
     const duration = reply.elapsedTime;
-    activeRequests = Math.max(0, activeRequests - 1);
-    totalDurationMs += duration;
-    if (reply.statusCode >= 500) totalErrors += 1;
+    gatewayMetrics.httpCompleted(
+      request.method,
+      request.routeOptions?.url ?? 'unmatched',
+      reply.statusCode,
+      duration,
+    );
     reply.header('x-correlation-id', request.requestContext?.correlationId ?? '');
     request.log.info(
       {
@@ -264,7 +248,11 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
   // 11. Global error handler
   // ────────────────────────────────────────────
   app.setErrorHandler(
-    (error: Error & { statusCode?: number; code?: string; validation?: unknown }, request: FastifyRequest, reply: FastifyReply) => {
+    (
+      error: Error & { statusCode?: number; code?: string; validation?: unknown },
+      request: FastifyRequest,
+      reply: FastifyReply,
+    ) => {
       const requestId = request.id;
       const timestamp = new Date().toISOString();
 
@@ -340,10 +328,7 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
 
       // Handle Fastify errors (rate limit, not found, etc.)
       if (error.statusCode && error.statusCode < 500) {
-        request.log.warn(
-          { statusCode: error.statusCode, code: error.code },
-          'client error',
-        );
+        request.log.warn({ statusCode: error.statusCode, code: error.code }, 'client error');
 
         return reply.status(error.statusCode).send({
           success: false,
@@ -368,10 +353,7 @@ export async function buildApp(): Promise<FastifyInstance<any, any, any, any>> {
 
       return reply.status(500).send({
         success: false,
-        message:
-          config.app.env === 'production'
-            ? 'Internal server error'
-            : error.message,
+        message: config.app.env === 'production' ? 'Internal server error' : error.message,
         data: null,
         error: {
           code: 'INTERNAL_ERROR',

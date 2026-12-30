@@ -9,7 +9,10 @@ export async function authenticateJwt(
 ): Promise<void> {
   const authHeader = request.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
-    throw new UnauthorizedError('Missing or invalid authorization header', ErrorCode.AUTH_UNAUTHORIZED);
+    throw new UnauthorizedError(
+      'Missing or invalid authorization header',
+      ErrorCode.AUTH_UNAUTHORIZED,
+    );
   }
 
   const token = authHeader.substring(7);

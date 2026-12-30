@@ -13,16 +13,25 @@ export class CostStage extends BasePipelineStage {
   async execute(context: ExecutionContext): Promise<ExecutionContext> {
     const providerName = context.resolvedProvider ?? context.provider ?? 'openai';
     const modelName = context.resolvedModel ?? context.model ?? 'gpt-4o-mini';
-    const usage = context.providerResponse?.usage ?? { promptTokens: context.promptMetadata?.promptTokenEstimate ?? 0, completionTokens: 0, totalTokens: context.promptMetadata?.promptTokenEstimate ?? 0 };
+    const usage = context.providerResponse?.usage ?? {
+      promptTokens: context.promptMetadata?.promptTokenEstimate ?? 0,
+      completionTokens: 0,
+      totalTokens: context.promptMetadata?.promptTokenEstimate ?? 0,
+    };
 
-    const provider = context.projectId ? await prisma.provider.findFirst({ where: { name: providerName, deletedAt: null } }) : null;
-    const providerModel = provider ? await prisma.providerModel.findFirst({
-      where: { providerId: provider.id, modelId: modelName, deletedAt: null },
-    }) : null;
+    const provider = context.projectId
+      ? await prisma.provider.findFirst({ where: { name: providerName, deletedAt: null } })
+      : null;
+    const providerModel = provider
+      ? await prisma.providerModel.findFirst({
+          where: { providerId: provider.id, modelId: modelName, deletedAt: null },
+        })
+      : null;
 
     const inputRate = Number(providerModel?.inputCostPer1k ?? 0);
     const outputRate = Number(providerModel?.outputCostPer1k ?? 0);
-    const weightedCost = (usage.promptTokens / 1000) * inputRate + (usage.completionTokens / 1000) * outputRate;
+    const weightedCost =
+      (usage.promptTokens / 1000) * inputRate + (usage.completionTokens / 1000) * outputRate;
     const estimatedCost = Number(weightedCost.toFixed(6));
 
     context.metadata['costEstimated'] = true;
@@ -53,11 +62,13 @@ export class CostStage extends BasePipelineStage {
             stage: 'cost',
           };
           const budgetError = new Error(context.error.message);
-          Object.assign(budgetError, { retryable: false, statusCode: 429, errorCode: 'BUDGET_EXCEEDED' });
+          Object.assign(budgetError, {
+            retryable: false,
+            statusCode: 429,
+            errorCode: 'BUDGET_EXCEEDED',
+          });
           throw budgetError;
         }
-
-
       }
     }
 

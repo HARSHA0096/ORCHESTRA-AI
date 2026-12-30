@@ -18,13 +18,21 @@ export async function projectRoutes(fastify: FastifyInstance): Promise<void> {
   });
 
   fastify.get('/:orgId/projects', {
-    schema: { tags: ['Projects'], description: 'List organization projects', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Projects'],
+      description: 'List organization projects',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt, resolveOrganization],
     handler: controller.list,
   });
 
   fastify.get('/:orgId/projects/:projectId', {
-    schema: { tags: ['Projects'], description: 'Get project by ID', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Projects'],
+      description: 'Get project by ID',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt, resolveOrganization],
     handler: controller.getById,
   });
@@ -48,7 +56,11 @@ export async function projectRoutes(fastify: FastifyInstance): Promise<void> {
   });
 
   fastify.post('/:orgId/projects/:projectId/duplicate', {
-    schema: { tags: ['Projects'], description: 'Duplicate project', security: [{ bearerAuth: [] }] },
+    schema: {
+      tags: ['Projects'],
+      description: 'Duplicate project',
+      security: [{ bearerAuth: [] }],
+    },
     preHandler: [authenticateJwt, resolveOrganization],
     handler: controller.duplicate,
   });

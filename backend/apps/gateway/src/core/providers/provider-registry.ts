@@ -54,7 +54,10 @@ export class ProviderRegistry {
       this.manager.registerProvider(adapter);
     }
 
-    log.info({ count: adapters.length, providers: adapters.map((a) => a.name) }, 'All default providers registered');
+    log.info(
+      { count: adapters.length, providers: adapters.map((a) => a.name) },
+      'All default providers registered',
+    );
   }
 
   /**

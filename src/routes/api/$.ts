@@ -17,16 +17,19 @@ export const Route = createFileRoute("/api/$")({
     handlers: {
       GET: async ({ request }) => {
         const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/keys") return json({ error: "Customer API-key management is deferred" }, 410);
+        if (pathname === "/api/keys")
+          return json({ error: "Customer API-key management is deferred" }, 410);
         return json({ error: "Not found" }, 404);
       },
       POST: async ({ request }) => {
         const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/keys") return json({ error: "Customer API-key management is deferred" }, 410);
+        if (pathname === "/api/keys")
+          return json({ error: "Customer API-key management is deferred" }, 410);
         return json({ error: "Not found" }, 404);
       },
       DELETE: async ({ request }) => {
-        if (keyIdFromUrl(request)) return json({ error: "Customer API-key management is deferred" }, 410);
+        if (keyIdFromUrl(request))
+          return json({ error: "Customer API-key management is deferred" }, 410);
         return json({ error: "Not found" }, 404);
       },
     },

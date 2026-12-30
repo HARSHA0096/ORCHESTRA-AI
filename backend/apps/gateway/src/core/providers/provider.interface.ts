@@ -4,7 +4,14 @@
 // Gateway communicates ONLY through this interface.
 // ──────────────────────────────────────────────────────────────
 
-import type { ExecutionContext, ProviderResponse, StreamChunk, ProviderModelInfo, ProviderCapabilities } from '../shared/types.js';
+import type {
+  ExecutionContext,
+  ProviderResponse,
+  StreamChunk,
+  ProviderModelInfo,
+  ProviderCapabilities,
+  ProviderConnectionStatus,
+} from '../shared/types.js';
 
 /**
  * Base interface that every AI provider adapter MUST implement.
@@ -20,6 +27,13 @@ export interface IProviderAdapter {
 
   /** Provider type classification */
   readonly type: string;
+
+  /**
+   * Whether this adapter can really call the provider.
+   * 'connected' = real API adapter, 'demo' = deterministic local demo,
+   * 'not-connected' = registered stub; must never be presented as live.
+   */
+  readonly connectionStatus: ProviderConnectionStatus;
 
   // ── Core Methods ──────────────────────────────
   /**
@@ -61,6 +75,7 @@ export abstract class BaseProviderAdapter implements IProviderAdapter {
   abstract readonly name: string;
   abstract readonly displayName: string;
   abstract readonly type: string;
+  abstract readonly connectionStatus: ProviderConnectionStatus;
 
   protected abstract readonly capabilities: ProviderCapabilities;
 
@@ -73,10 +88,22 @@ export abstract class BaseProviderAdapter implements IProviderAdapter {
     return { ...this.capabilities };
   }
 
-  supportsStreaming(): boolean { return this.capabilities.streaming; }
-  supportsVision(): boolean { return this.capabilities.vision; }
-  supportsFunctions(): boolean { return this.capabilities.functions; }
-  supportsTools(): boolean { return this.capabilities.tools; }
-  supportsJSON(): boolean { return this.capabilities.json; }
-  supportsEmbeddings(): boolean { return this.capabilities.embeddings; }
+  supportsStreaming(): boolean {
+    return this.capabilities.streaming;
+  }
+  supportsVision(): boolean {
+    return this.capabilities.vision;
+  }
+  supportsFunctions(): boolean {
+    return this.capabilities.functions;
+  }
+  supportsTools(): boolean {
+    return this.capabilities.tools;
+  }
+  supportsJSON(): boolean {
+    return this.capabilities.json;
+  }
+  supportsEmbeddings(): boolean {
+    return this.capabilities.embeddings;
+  }
 }

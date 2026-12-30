@@ -50,7 +50,6 @@ type Store = {
 };
 
 declare global {
-  // eslint-disable-next-line no-var
   var __ORCH_STORE__: Store | undefined;
 }
 

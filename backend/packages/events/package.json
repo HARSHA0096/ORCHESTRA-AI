@@ -5,9 +5,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./src/index.ts",
-  "dependencies": {
-    "@dataconnect/generated": "file:src/dataconnect-generated"
-  },
+  "dependencies": {},
   "scripts": {
     "build": "tsc"
   }

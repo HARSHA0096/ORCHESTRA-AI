@@ -3,7 +3,11 @@ import { z } from 'zod';
 export const uuidSchema = z.string().uuid();
 export const emailSchema = z.string().email().toLowerCase().trim();
 export const passwordSchema = z.string().min(8).max(128);
-export const slugSchema = z.string().min(2).max(50).regex(/^[a-z0-9-]+$/, 'Slug must contain only lowercase letters, numbers, and hyphens');
+export const slugSchema = z
+  .string()
+  .min(2)
+  .max(50)
+  .regex(/^[a-z0-9-]+$/, 'Slug must contain only lowercase letters, numbers, and hyphens');
 export const nameSchema = z.string().min(1).max(100).trim();
 export const descriptionSchema = z.string().max(500).optional();
 

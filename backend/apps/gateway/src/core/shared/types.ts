@@ -211,11 +211,14 @@ export interface ProviderModelInfo {
   capabilities: string[];
 }
 
+export type ProviderConnectionStatus = 'connected' | 'demo' | 'not-connected';
+
 export interface ProviderInfo {
   name: string;
   displayName: string;
   type: string;
-  status: 'active' | 'inactive' | 'degraded';
+  status: 'active' | 'inactive' | 'degraded' | 'not-connected';
+  connectionStatus: ProviderConnectionStatus;
   capabilities: ProviderCapabilities;
   models: ProviderModelInfo[];
   metadata?: Record<string, unknown>;

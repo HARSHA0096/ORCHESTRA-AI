@@ -85,7 +85,7 @@ async function getHealthStatus(): Promise<HealthResponse> {
     },
     version: '0.1.0',
     environment: process.env['NODE_ENV'] ?? 'development',
-    demoMode: (config.demo?.enabled ?? false),
+    demoMode: config.demo?.enabled ?? false,
     timestamp: new Date().toISOString(),
   };
 }

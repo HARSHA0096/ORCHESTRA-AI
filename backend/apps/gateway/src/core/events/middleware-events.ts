@@ -161,21 +161,33 @@ class MiddlewareEventBus {
   }
 
   emit<K extends keyof MiddlewareEventMap>(event: K, data: MiddlewareEventMap[K]): boolean {
-    log.debug({ event, requestId: data.requestId, executionId: data.executionId }, `event: ${event}`);
+    log.debug(
+      { event, requestId: data.requestId, executionId: data.executionId },
+      `event: ${event}`,
+    );
     return this.emitter.emit(event, data);
   }
 
-  on<K extends keyof MiddlewareEventMap>(event: K, handler: (data: MiddlewareEventMap[K]) => void): this {
+  on<K extends keyof MiddlewareEventMap>(
+    event: K,
+    handler: (data: MiddlewareEventMap[K]) => void,
+  ): this {
     this.emitter.on(event, handler as (...args: unknown[]) => void);
     return this;
   }
 
-  once<K extends keyof MiddlewareEventMap>(event: K, handler: (data: MiddlewareEventMap[K]) => void): this {
+  once<K extends keyof MiddlewareEventMap>(
+    event: K,
+    handler: (data: MiddlewareEventMap[K]) => void,
+  ): this {
     this.emitter.once(event, handler as (...args: unknown[]) => void);
     return this;
   }
 
-  off<K extends keyof MiddlewareEventMap>(event: K, handler: (data: MiddlewareEventMap[K]) => void): this {
+  off<K extends keyof MiddlewareEventMap>(
+    event: K,
+    handler: (data: MiddlewareEventMap[K]) => void,
+  ): this {
     this.emitter.off(event, handler as (...args: unknown[]) => void);
     return this;
   }

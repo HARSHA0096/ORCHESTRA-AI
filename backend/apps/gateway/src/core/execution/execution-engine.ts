@@ -4,7 +4,11 @@ import { PipelineOrchestrator } from '../pipeline/pipeline-orchestrator.js';
 import { ValidationStage } from '../pipeline/stages/validation.stage.js';
 
 export class ExecutionEngine {
-  constructor(private readonly pipelineOrchestrator: PipelineOrchestrator = new PipelineOrchestrator([new ValidationStage()])) {}
+  constructor(
+    private readonly pipelineOrchestrator: PipelineOrchestrator = new PipelineOrchestrator([
+      new ValidationStage(),
+    ]),
+  ) {}
 
   async startExecution(context: ExecutionContext): Promise<ExecutionContext> {
     const executionContext = {

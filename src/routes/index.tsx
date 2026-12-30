@@ -1,27 +1,78 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, Bell, Boxes, Brain, ChevronRight, Command, Cpu,
-  Gauge, Globe2, KeyRound, LayoutDashboard, LifeBuoy, LineChart as LineIcon,
-  Maximize2, Moon, Network, Pause, Play, Plug, Radar, Rocket, Router as RouterIcon,
-  Search, Settings, Shield, ShieldAlert, Sparkles, Sun, TerminalSquare, Wifi,
-  Workflow, Zap, ChevronLeft, History, BellRing, ScrollText, User,
+  Activity,
+  AlertTriangle,
+  Bell,
+  Boxes,
+  Brain,
+  ChevronRight,
+  Command,
+  Cpu,
+  Gauge,
+  Globe2,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  LineChart as LineIcon,
+  Maximize2,
+  Moon,
+  Network,
+  Pause,
+  Play,
+  Plug,
+  Radar,
+  Rocket,
+  Router as RouterIcon,
+  Search,
+  Settings,
+  Shield,
+  ShieldAlert,
+  Sparkles,
+  Sun,
+  TerminalSquare,
+  Wifi,
+  Workflow,
+  Zap,
+  ChevronLeft,
+  History,
+  BellRing,
+  ScrollText,
+  User,
 } from "lucide-react";
 import {
-  Area, AreaChart, CartesianGrid, Cell, Line, LineChart,
-  Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
 import { motion } from "framer-motion";
-import { EASE, StaggerGroup, StaggerItem } from "@/lib/motion";
-
+import { StaggerGroup, StaggerItem } from "@/lib/motion";
+import { EASE } from "@/lib/motion-constants";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Mission Control — Orchestra AI" },
-      { name: "description", content: "Monitor every AI request, model, threat and recovery in real time from the Orchestra AI mission control dashboard." },
+      {
+        name: "description",
+        content:
+          "Monitor every AI request, model, threat and recovery in real time from the Orchestra AI mission control dashboard.",
+      },
       { property: "og:title", content: "Orchestra AI — Mission Control Dashboard" },
-      { property: "og:description", content: "Enterprise AI operations center: gateway, security, cost, routing, self-healing and observability." },
+      {
+        property: "og:description",
+        content:
+          "Enterprise AI operations center: gateway, security, cost, routing, self-healing and observability.",
+      },
     ],
   }),
   component: Dashboard,
@@ -29,65 +80,205 @@ export const Route = createFileRoute("/")({
 
 /* ---------------- Data-driven dashboard ---------------- */
 
-const SIDEBAR_ITEMS: Array<{ icon: typeof Activity; label: string; shortcut?: string; active?: boolean; badge?: string }> = [
+const SIDEBAR_ITEMS: Array<{
+  icon: typeof Activity;
+  label: string;
+  shortcut?: string;
+  active?: boolean;
+  badge?: string;
+}> = [
   { icon: LayoutDashboard, label: "Dashboard", shortcut: "⌘1", active: true },
-  { icon: Boxes,           label: "Projects",     shortcut: "⌘2" },
-  { icon: Network,         label: "Gateway",      shortcut: "⌘3" },
-  { icon: Shield,          label: "Security",     shortcut: "⌘4",  },
-  { icon: Gauge,           label: "Cost Intelligence", shortcut: "⌘5" },
-  { icon: RouterIcon,      label: "Model Router", shortcut: "⌘6" },
-  { icon: LifeBuoy,        label: "Self-Healing", shortcut: "⌘7" },
-  { icon: Radar,           label: "Observability", shortcut: "⌘8" },
-  { icon: Plug,            label: "Providers",    shortcut: "⌘9" },
-  { icon: KeyRound,        label: "API Keys" },
-  { icon: History,         label: "History" },
-  { icon: LineIcon,        label: "Analytics" },
-  { icon: BellRing,        label: "Notifications",  },
-  { icon: Settings,        label: "Settings" },
-  { icon: User,            label: "Profile" },
+  { icon: Boxes, label: "Projects", shortcut: "⌘2" },
+  { icon: Network, label: "Gateway", shortcut: "⌘3" },
+  { icon: Shield, label: "Security", shortcut: "⌘4" },
+  { icon: Gauge, label: "Cost Intelligence", shortcut: "⌘5" },
+  { icon: RouterIcon, label: "Model Router", shortcut: "⌘6" },
+  { icon: LifeBuoy, label: "Self-Healing", shortcut: "⌘7" },
+  { icon: Radar, label: "Observability", shortcut: "⌘8" },
+  { icon: Plug, label: "Providers", shortcut: "⌘9" },
+  { icon: KeyRound, label: "API Keys" },
+  { icon: History, label: "History" },
+  { icon: LineIcon, label: "Analytics" },
+  { icon: BellRing, label: "Notifications" },
+  { icon: Settings, label: "Settings" },
+  { icon: User, label: "Profile" },
 ];
 
 const trendData: { t: number; requests: number; cost: number }[] = [];
 
 const modelUsage: { name: string; value: number; fill: string }[] = [];
 
-const PROVIDERS: { name: string; latency: number; uptime: number; health: number; requests: number; avgCost: number; color: string }[] = [];
+const PROVIDERS: {
+  name: string;
+  latency: number;
+  uptime: number;
+  health: number;
+  requests: number;
+  avgCost: number;
+  color: string;
+}[] = [];
 
 const SYSTEM_HEALTH: { name: string; status: string; value: number }[] = [];
 
 const SECURITY_THREATS: { label: string; value: number; color: string }[] = [];
 
-const REQUEST_SEED: { time: string; project: string; model: string; status: string; cost: number; latency: number; tokens: number; stage: string }[] = [];
+const REQUEST_SEED: {
+  time: string;
+  project: string;
+  model: string;
+  status: string;
+  cost: number;
+  latency: number;
+  tokens: number;
+  stage: string;
+}[] = [];
 
 const KPIS = [
-  { label: "Total Requests",   value: 0, delta: "No data", suffix: "", icon: Activity, color: "var(--neon-violet)" },
-  { label: "Successful",       value: 0, delta: "No data", suffix: "", icon: Sparkles, color: "var(--neon-green)" },
-  { label: "Failed",           value: 0, delta: "No data", suffix: "", icon: AlertTriangle, color: "var(--neon-red)" },
-  { label: "Recovered",        value: 0, delta: "No data", suffix: "", icon: LifeBuoy, color: "var(--neon-cyan)" },
-  { label: "Today's Cost",     value: 0, delta: "No data", prefix: "$", icon: Gauge, color: "var(--neon-amber)" },
-  { label: "Money Saved",      value: 0, delta: "No data", prefix: "$", icon: Sparkles, color: "var(--neon-green)" },
-  { label: "Blocked Requests", value: 0, delta: "No data", suffix: "", icon: ShieldAlert, color: "var(--neon-pink)" },
-  { label: "Avg Latency",      value: 0, delta: "No data", suffix: "ms", icon: Zap, color: "var(--neon-cyan)" },
-  { label: "Avg Tokens",       value: 0, delta: "No data", suffix: "", icon: Brain, color: "var(--neon-violet)" },
-  { label: "Active Providers", value: 0, delta: "No data", suffix: "", icon: Cpu, color: "var(--neon-pink)" },
-  { label: "Recovery Rate",    value: 0, delta: "No data", suffix: "%", icon: LifeBuoy, color: "var(--neon-green)" },
-  { label: "Gateway Health",   value: 0, delta: "No data", suffix: "%", icon: Network, color: "var(--neon-violet)" },
+  {
+    label: "Total Requests",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: Activity,
+    color: "var(--neon-violet)",
+  },
+  {
+    label: "Successful",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: Sparkles,
+    color: "var(--neon-green)",
+  },
+  {
+    label: "Failed",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: AlertTriangle,
+    color: "var(--neon-red)",
+  },
+  {
+    label: "Recovered",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: LifeBuoy,
+    color: "var(--neon-cyan)",
+  },
+  {
+    label: "Today's Cost",
+    value: 0,
+    delta: "No data",
+    prefix: "$",
+    icon: Gauge,
+    color: "var(--neon-amber)",
+  },
+  {
+    label: "Money Saved",
+    value: 0,
+    delta: "No data",
+    prefix: "$",
+    icon: Sparkles,
+    color: "var(--neon-green)",
+  },
+  {
+    label: "Blocked Requests",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: ShieldAlert,
+    color: "var(--neon-pink)",
+  },
+  {
+    label: "Avg Latency",
+    value: 0,
+    delta: "No data",
+    suffix: "ms",
+    icon: Zap,
+    color: "var(--neon-cyan)",
+  },
+  {
+    label: "Avg Tokens",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: Brain,
+    color: "var(--neon-violet)",
+  },
+  {
+    label: "Active Providers",
+    value: 0,
+    delta: "No data",
+    suffix: "",
+    icon: Cpu,
+    color: "var(--neon-pink)",
+  },
+  {
+    label: "Recovery Rate",
+    value: 0,
+    delta: "No data",
+    suffix: "%",
+    icon: LifeBuoy,
+    color: "var(--neon-green)",
+  },
+  {
+    label: "Gateway Health",
+    value: 0,
+    delta: "No data",
+    suffix: "%",
+    icon: Network,
+    color: "var(--neon-violet)",
+  },
 ];
 
 type DashboardMetrics = {
-  totalRequests: number; successful: number; failed: number; recovered: number; totalCost: number;
-  avgLatencyMs: number; avgTokens: number; blockedRequests: number; activeModels: number; recoveryRate: number; gatewayHealth: number;
+  totalRequests: number;
+  successful: number;
+  failed: number;
+  recovered: number;
+  totalCost: number;
+  avgLatencyMs: number;
+  avgTokens: number;
+  blockedRequests: number;
+  activeModels: number;
+  recoveryRate: number;
+  gatewayHealth: number;
 };
 
 const WORKFLOW_NODES = [
-  { id: "app",    label: "Application",  sub: "Client SDK",   icon: TerminalSquare, color: "var(--neon-cyan)" },
-  { id: "gw",     label: "Gateway",      sub: "Edge Router",  icon: Network,        color: "var(--neon-violet)" },
-  { id: "sec",    label: "Security",     sub: "Threat Filter",icon: Shield,         color: "var(--neon-pink)" },
-  { id: "cost",   label: "Cost Intel",   sub: "Budget Guard", icon: Gauge,          color: "var(--neon-amber)" },
-  { id: "router", label: "Model Router", sub: "Smart Select", icon: RouterIcon,     color: "var(--neon-violet)" },
-  { id: "model",  label: "AI Model",     sub: "Selected by gateway", icon: Brain, color: "var(--neon-green)" },
-  { id: "heal",   label: "Self-Healing", sub: "Retry / Fallback", icon: LifeBuoy,   color: "var(--neon-cyan)" },
-  { id: "resp",   label: "Response",     sub: "Streamed",     icon: Sparkles,       color: "var(--neon-pink)" },
+  {
+    id: "app",
+    label: "Application",
+    sub: "Client SDK",
+    icon: TerminalSquare,
+    color: "var(--neon-cyan)",
+  },
+  { id: "gw", label: "Gateway", sub: "Edge Router", icon: Network, color: "var(--neon-violet)" },
+  { id: "sec", label: "Security", sub: "Threat Filter", icon: Shield, color: "var(--neon-pink)" },
+  { id: "cost", label: "Cost Intel", sub: "Budget Guard", icon: Gauge, color: "var(--neon-amber)" },
+  {
+    id: "router",
+    label: "Model Router",
+    sub: "Smart Select",
+    icon: RouterIcon,
+    color: "var(--neon-violet)",
+  },
+  {
+    id: "model",
+    label: "AI Model",
+    sub: "Selected by gateway",
+    icon: Brain,
+    color: "var(--neon-green)",
+  },
+  {
+    id: "heal",
+    label: "Self-Healing",
+    sub: "Retry / Fallback",
+    icon: LifeBuoy,
+    color: "var(--neon-cyan)",
+  },
+  { id: "resp", label: "Response", sub: "Streamed", icon: Sparkles, color: "var(--neon-pink)" },
 ];
 
 const TIMELINE: { t: string; kind: string; text: string; tag: string }[] = [];
@@ -113,34 +304,62 @@ function useAnimatedCounter(target: number, duration = 1100) {
 }
 
 function fmt(n: number, prefix = "", suffix = "") {
-  const v = n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 })
-        : n % 1 !== 0 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 })
+  const v =
+    n >= 1000
+      ? n.toLocaleString(undefined, { maximumFractionDigits: 0 })
+      : n % 1 !== 0
+        ? n.toLocaleString(undefined, { maximumFractionDigits: 2 })
         : n.toString();
   return `${prefix}${v}${suffix}`;
 }
 
 function statusTone(s: string) {
   switch (s) {
-    case "completed": return { bg: "bg-[oklch(0.85_0.21_155/0.12)]", text: "text-[var(--neon-green)]", dot: "var(--neon-green)" };
-    case "blocked":   return { bg: "bg-[oklch(0.7_0.25_25/0.14)]",  text: "text-[var(--neon-red)]",   dot: "var(--neon-red)"   };
-    case "recovered": return { bg: "bg-[oklch(0.84_0.16_210/0.14)]", text: "text-[var(--neon-cyan)]",  dot: "var(--neon-cyan)"  };
-    case "routing":   return { bg: "bg-[oklch(0.7_0.24_295/0.14)]",  text: "text-[var(--neon-violet)]",dot: "var(--neon-violet)"};
-    default:          return { bg: "bg-white/5", text: "text-muted-foreground", dot: "var(--muted-foreground)" };
+    case "completed":
+      return {
+        bg: "bg-[oklch(0.85_0.21_155/0.12)]",
+        text: "text-[var(--neon-green)]",
+        dot: "var(--neon-green)",
+      };
+    case "blocked":
+      return {
+        bg: "bg-[oklch(0.7_0.25_25/0.14)]",
+        text: "text-[var(--neon-red)]",
+        dot: "var(--neon-red)",
+      };
+    case "recovered":
+      return {
+        bg: "bg-[oklch(0.84_0.16_210/0.14)]",
+        text: "text-[var(--neon-cyan)]",
+        dot: "var(--neon-cyan)",
+      };
+    case "routing":
+      return {
+        bg: "bg-[oklch(0.7_0.24_295/0.14)]",
+        text: "text-[var(--neon-violet)]",
+        dot: "var(--neon-violet)",
+      };
+    default:
+      return { bg: "bg-white/5", text: "text-muted-foreground", dot: "var(--muted-foreground)" };
   }
 }
 
 /* ---------------- Sub-components ---------------- */
 
 function Sparkline({ data, color }: { data: number[]; color: string }) {
-  const w = 120, h = 36;
-  const max = Math.max(...data), min = Math.min(...data);
-  const pts = data.map((d, i) => {
-    const x = (i / (data.length - 1)) * w;
-    const y = h - ((d - min) / Math.max(1, max - min)) * h;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
+  const w = 120,
+    h = 36;
+  const max = Math.max(...data),
+    min = Math.min(...data);
+  const pts = data
+    .map((d, i) => {
+      const x = (i / (data.length - 1)) * w;
+      const y = h - ((d - min) / Math.max(1, max - min)) * h;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
   const area = `0,${h} ${pts} ${w},${h}`;
-  const id = useMemo(() => `spark-${color.replace(/[^a-z0-9]/gi, '') || 'default'}`, [color]);
+  const id = useMemo(() => `spark-${color.replace(/[^a-z0-9]/gi, "") || "default"}`, [color]);
   return (
     <svg width={w} height={h} className="overflow-visible">
       <defs>
@@ -150,17 +369,24 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
         </linearGradient>
       </defs>
       <polygon points={area} fill={`url(#${id})`} />
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.6"
-        style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={color}
+        strokeWidth="1.6"
+        style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+      />
     </svg>
   );
 }
 
-function KpiCard({ k, idx }: { k: typeof KPIS[number]; idx: number }) {
+function KpiCard({ k, idx }: { k: (typeof KPIS)[number]; idx: number }) {
   const val = useAnimatedCounter(k.value, 900 + idx * 30);
   const spark = useMemo(() => {
     const base = Number(k.value) || 0;
-    return Array.from({ length: 22 }, (_, i) => base === 0 ? 0 : Math.max(0, base * (0.85 + ((i % 7) / 100))));
+    return Array.from({ length: 22 }, (_, i) =>
+      base === 0 ? 0 : Math.max(0, base * (0.85 + (i % 7) / 100)),
+    );
   }, [k.value]);
   const Icon = k.icon;
   const positive = k.delta.trim().startsWith("+");
@@ -169,18 +395,26 @@ function KpiCard({ k, idx }: { k: typeof KPIS[number]; idx: number }) {
       className="glass-card group relative p-4 transition-transform duration-300 hover:-translate-y-0.5 animate-rise-in"
       style={{ animationDelay: `${idx * 40}ms` }}
     >
-      <div className="absolute inset-x-0 -top-px h-px"
-           style={{ background: `linear-gradient(90deg, transparent, ${k.color}, transparent)` }} />
+      <div
+        className="absolute inset-x-0 -top-px h-px"
+        style={{ background: `linear-gradient(90deg, transparent, ${k.color}, transparent)` }}
+      />
       <div className="flex items-start justify-between">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{k.label}</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            {k.label}
+          </div>
           <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">
             {k.delta === "No data" ? "—" : fmt(val, k.prefix ?? "", k.suffix ?? "")}
           </div>
         </div>
         <div
           className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-          style={{ background: `${k.color}1f`, color: k.color, boxShadow: `0 0 18px -6px ${k.color}` }}
+          style={{
+            background: `${k.color}1f`,
+            color: k.color,
+            boxShadow: `0 0 18px -6px ${k.color}`,
+          }}
         >
           <Icon className="h-4 w-4" />
         </div>
@@ -188,7 +422,9 @@ function KpiCard({ k, idx }: { k: typeof KPIS[number]; idx: number }) {
       <div className="mt-3 flex items-end justify-between">
         <span
           className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
-            positive ? "text-[var(--neon-green)] bg-[oklch(0.85_0.21_155/0.12)]" : "text-[var(--neon-red)] bg-[oklch(0.7_0.25_25/0.12)]"
+            positive
+              ? "text-[var(--neon-green)] bg-[oklch(0.85_0.21_155/0.12)]"
+              : "text-[var(--neon-red)] bg-[oklch(0.7_0.25_25/0.12)]"
           }`}
         >
           {k.delta} <span className="text-muted-foreground/80 font-normal">vs yesterday</span>
@@ -199,22 +435,35 @@ function KpiCard({ k, idx }: { k: typeof KPIS[number]; idx: number }) {
   );
 }
 
-function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed: (v: boolean) => void }) {
+function Sidebar({
+  collapsed,
+  setCollapsed,
+}: {
+  collapsed: boolean;
+  setCollapsed: (v: boolean) => void;
+}) {
   return (
     <aside
       className="glass-panel sticky top-4 hidden h-[calc(100vh-2rem)] flex-col p-3 transition-[width] duration-300 ease-out md:flex"
       style={{ width: collapsed ? 78 : 264 }}
     >
       <div className="mb-4 flex items-center gap-3 px-2">
-        <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-             style={{ background: "var(--gradient-violet-cyan)", boxShadow: "var(--shadow-glow-violet)" }}>
+        <div
+          className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+          style={{
+            background: "var(--gradient-violet-cyan)",
+            boxShadow: "var(--shadow-glow-violet)",
+          }}
+        >
           <Workflow className="h-5 w-5 text-[oklch(0.16_0.04_270)]" />
           <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--neon-green)] ring-2 ring-[var(--background)] animate-pulse-dot" />
         </div>
         {!collapsed && (
           <div className="min-w-0">
             <div className="font-display text-sm font-semibold tracking-wide">ORCHESTRA AI</div>
-            <div className="truncate text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Mission Control</div>
+            <div className="truncate text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              Mission Control
+            </div>
           </div>
         )}
       </div>
@@ -232,12 +481,19 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
               }`}
             >
               {it.active && (
-                <span className="absolute left-0 top-1.5 h-[calc(100%-12px)] w-[3px] rounded-r-full"
-                      style={{ background: "var(--gradient-violet-cyan)", boxShadow: "0 0 12px var(--neon-violet)" }} />
+                <span
+                  className="absolute left-0 top-1.5 h-[calc(100%-12px)] w-[3px] rounded-r-full"
+                  style={{
+                    background: "var(--gradient-violet-cyan)",
+                    boxShadow: "0 0 12px var(--neon-violet)",
+                  }}
+                />
               )}
-              <Icon className={`h-4 w-4 shrink-0 transition-colors ${
-                it.active ? "text-[var(--neon-cyan)]" : "group-hover:text-[var(--neon-cyan)]"
-              }`} />
+              <Icon
+                className={`h-4 w-4 shrink-0 transition-colors ${
+                  it.active ? "text-[var(--neon-cyan)]" : "group-hover:text-[var(--neon-cyan)]"
+                }`}
+              />
               {!collapsed && (
                 <>
                   <span className="flex-1 truncate text-left">{it.label}</span>
@@ -247,7 +503,9 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
                     </span>
                   )}
                   {it.shortcut && !it.badge && (
-                    <span className="font-mono text-[10px] text-muted-foreground/60">{it.shortcut}</span>
+                    <span className="font-mono text-[10px] text-muted-foreground/60">
+                      {it.shortcut}
+                    </span>
                   )}
                 </>
               )}
@@ -259,10 +517,14 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
       <div className="mt-3 border-t border-white/5 pt-3">
         {!collapsed ? (
           <div className="flex items-center gap-3 rounded-lg bg-white/[0.03] p-2">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--gradient-pink-violet)] font-display text-sm font-semibold text-[oklch(0.16_0.04_270)]">--</div>
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--gradient-pink-violet)] font-display text-sm font-semibold text-[oklch(0.16_0.04_270)]">
+              --
+            </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">No user session</div>
-              <div className="truncate text-[11px] text-muted-foreground">Connect authentication</div>
+              <div className="truncate text-[11px] text-muted-foreground">
+                Connect authentication
+              </div>
             </div>
             <button
               aria-label="Collapse sidebar"
@@ -289,7 +551,10 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
 function TopBar() {
   return (
     <div className="glass-panel flex items-center gap-3 px-3 py-2.5">
-      <button className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-[var(--neon-cyan)] hover:bg-white/10" aria-label="Open command palette">
+      <button
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-[var(--neon-cyan)] hover:bg-white/10"
+        aria-label="Open command palette"
+      >
         <Command className="h-4 w-4" />
       </button>
       <div className="relative flex min-w-0 flex-1 items-center">
@@ -321,11 +586,19 @@ function TopBar() {
           <span className="text-[var(--neon-green)]">—</span>
         </div>
       </div>
-      <button className="relative grid h-9 w-9 place-items-center rounded-lg bg-white/5 hover:bg-white/10" aria-label="Notifications">
+      <button
+        className="relative grid h-9 w-9 place-items-center rounded-lg bg-white/5 hover:bg-white/10"
+        aria-label="Notifications"
+      >
         <Bell className="h-4 w-4" />
-        <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-[var(--neon-pink)] text-[9px] font-semibold text-[oklch(0.16_0.04_270)]">12</span>
+        <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-[var(--neon-pink)] text-[9px] font-semibold text-[oklch(0.16_0.04_270)]">
+          12
+        </span>
       </button>
-      <button className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 hover:bg-white/10" aria-label="Toggle theme">
+      <button
+        className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 hover:bg-white/10"
+        aria-label="Toggle theme"
+      >
         <Moon className="h-4 w-4 text-[var(--neon-cyan)]" />
         <Sun className="hidden h-4 w-4" />
       </button>
@@ -342,12 +615,18 @@ function Hero() {
       transition={{ duration: 0.55, ease: EASE }}
     >
       <div className="absolute inset-0 grid-bg opacity-40" />
-      <div className="absolute -left-20 top-0 h-72 w-72 rounded-full blur-3xl animate-float-orb"
-           style={{ background: "oklch(0.7 0.24 295 / 0.35)" }} />
-      <div className="absolute -right-10 -bottom-16 h-80 w-80 rounded-full blur-3xl animate-float-orb"
-           style={{ background: "oklch(0.84 0.16 210 / 0.3)", animationDelay: "2s" }} />
-      <div className="absolute right-1/3 top-1/2 h-40 w-40 rounded-full blur-2xl animate-float-orb"
-           style={{ background: "oklch(0.74 0.24 340 / 0.3)", animationDelay: "4s" }} />
+      <div
+        className="absolute -left-20 top-0 h-72 w-72 rounded-full blur-3xl animate-float-orb"
+        style={{ background: "oklch(0.7 0.24 295 / 0.35)" }}
+      />
+      <div
+        className="absolute -right-10 -bottom-16 h-80 w-80 rounded-full blur-3xl animate-float-orb"
+        style={{ background: "oklch(0.84 0.16 210 / 0.3)", animationDelay: "2s" }}
+      />
+      <div
+        className="absolute right-1/3 top-1/2 h-40 w-40 rounded-full blur-2xl animate-float-orb"
+        style={{ background: "oklch(0.74 0.24 340 / 0.3)", animationDelay: "4s" }}
+      />
 
       <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
@@ -357,10 +636,13 @@ function Hero() {
           </div>
           <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight md:text-5xl">
             <span className="text-gradient">ORCHESTRA AI</span>
-            <span className="ml-3 text-foreground/70 text-base font-normal md:text-lg">/ ORCHESTRA · Demo</span>
+            <span className="ml-3 text-foreground/70 text-base font-normal md:text-lg">
+              / ORCHESTRA · Demo
+            </span>
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground md:text-base">
-            Live operational metrics appear here when telemetry is available for the selected project.
+            Live operational metrics appear here when telemetry is available for the selected
+            project.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -369,7 +651,10 @@ function Hero() {
           </button>
           <button
             className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-[oklch(0.16_0.04_270)]"
-            style={{ background: "var(--gradient-violet-cyan)", boxShadow: "var(--shadow-glow-violet)" }}
+            style={{
+              background: "var(--gradient-violet-cyan)",
+              boxShadow: "var(--shadow-glow-violet)",
+            }}
           >
             <Rocket className="h-4 w-4" /> New Project
           </button>
@@ -379,16 +664,26 @@ function Hero() {
       {/* Mission badges */}
       <StaggerGroup className="relative mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          { label: "AI Health",       value: "—", color: "var(--neon-green)" },
-          { label: "Active Models",   value: "0", color: "var(--neon-violet)" },
-          { label: "Live Requests",   value: "0", color: "var(--neon-cyan)" },
-          { label: "Threat Level",    value: "—", color: "var(--neon-amber)" },
+          { label: "AI Health", value: "—", color: "var(--neon-green)" },
+          { label: "Active Models", value: "0", color: "var(--neon-violet)" },
+          { label: "Live Requests", value: "0", color: "var(--neon-cyan)" },
+          { label: "Threat Level", value: "—", color: "var(--neon-amber)" },
         ].map((b) => (
-          <StaggerItem key={b.label} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 backdrop-blur">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{b.label}</div>
+          <StaggerItem
+            key={b.label}
+            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 backdrop-blur"
+          >
+            <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              {b.label}
+            </div>
             <div className="mt-0.5 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full animate-pulse-dot" style={{ background: b.color, color: b.color }} />
-              <span className="font-display text-lg font-semibold" style={{ color: b.color }}>{b.value}</span>
+              <span
+                className="h-2 w-2 rounded-full animate-pulse-dot"
+                style={{ background: b.color, color: b.color }}
+              />
+              <span className="font-display text-lg font-semibold" style={{ color: b.color }}>
+                {b.value}
+              </span>
             </div>
           </StaggerItem>
         ))}
@@ -402,49 +697,91 @@ function TrendChart() {
     <div className="glass-card p-4 md:p-5">
       <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
         <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Operations</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            Operations
+          </div>
           <h3 className="font-display text-base font-semibold">Request &amp; Cost Trend</h3>
         </div>
         <div className="flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-xs">
           {["1H", "Today", "7D", "30D"].map((p, i) => (
-            <button key={p}
-              className={`rounded-md px-2.5 py-1 ${i === 1 ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            <button
+              key={p}
+              className={`rounded-md px-2.5 py-1 ${i === 1 ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
               {p}
             </button>
           ))}
         </div>
       </div>
       <div className="h-64 w-full">
-        {trendData.length === 0 && <div className="grid h-full place-items-center text-sm text-muted-foreground">No telemetry available yet.</div>}
-        {trendData.length > 0 &&
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={trendData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-            <defs>
-              <linearGradient id="gReq" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--neon-violet)" stopOpacity={0.5} />
-                <stop offset="100%" stopColor="var(--neon-violet)" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="gCost" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--neon-cyan)" stopOpacity={0.45} />
-                <stop offset="100%" stopColor="var(--neon-cyan)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid stroke="oklch(1 0 0 / 0.05)" vertical={false} />
-            <XAxis dataKey="t" tickFormatter={(v) => `${String(Math.floor(v / 2)).padStart(2, "0")}:00`}
-                   stroke="oklch(1 0 0 / 0.3)" fontSize={10} tickLine={false} axisLine={false} />
-            <YAxis stroke="oklch(1 0 0 / 0.3)" fontSize={10} tickLine={false} axisLine={false} width={32} />
-            <Tooltip
-              contentStyle={{ background: "var(--surface-2)", border: "1px solid oklch(1 0 0 / 0.1)", borderRadius: 10, fontSize: 12 }}
-              labelStyle={{ color: "var(--muted-foreground)" }}
-            />
-            <Area type="monotone" dataKey="requests" stroke="var(--neon-violet)" strokeWidth={2} fill="url(#gReq)" />
-            <Area type="monotone" dataKey="cost"     stroke="var(--neon-cyan)"   strokeWidth={2} fill="url(#gCost)" />
-          </AreaChart>
-        </ResponsiveContainer>}
+        {trendData.length === 0 && (
+          <div className="grid h-full place-items-center text-sm text-muted-foreground">
+            No telemetry available yet.
+          </div>
+        )}
+        {trendData.length > 0 && (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={trendData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+              <defs>
+                <linearGradient id="gReq" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="var(--neon-violet)" stopOpacity={0.5} />
+                  <stop offset="100%" stopColor="var(--neon-violet)" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="gCost" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="var(--neon-cyan)" stopOpacity={0.45} />
+                  <stop offset="100%" stopColor="var(--neon-cyan)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="oklch(1 0 0 / 0.05)" vertical={false} />
+              <XAxis
+                dataKey="t"
+                tickFormatter={(v) => `${String(Math.floor(v / 2)).padStart(2, "0")}:00`}
+                stroke="oklch(1 0 0 / 0.3)"
+                fontSize={10}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                stroke="oklch(1 0 0 / 0.3)"
+                fontSize={10}
+                tickLine={false}
+                axisLine={false}
+                width={32}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--surface-2)",
+                  border: "1px solid oklch(1 0 0 / 0.1)",
+                  borderRadius: 10,
+                  fontSize: 12,
+                }}
+                labelStyle={{ color: "var(--muted-foreground)" }}
+              />
+              <Area
+                type="monotone"
+                dataKey="requests"
+                stroke="var(--neon-violet)"
+                strokeWidth={2}
+                fill="url(#gReq)"
+              />
+              <Area
+                type="monotone"
+                dataKey="cost"
+                stroke="var(--neon-cyan)"
+                strokeWidth={2}
+                fill="url(#gCost)"
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
       </div>
       <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-violet)]" /> Requests</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-cyan)]" /> Cost ($)</span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[var(--neon-violet)]" /> Requests
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[var(--neon-cyan)]" /> Cost ($)
+        </span>
       </div>
     </div>
   );
@@ -456,10 +793,15 @@ function ModelUsage() {
     <div className="glass-card p-4 md:p-5">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Distribution</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            Distribution
+          </div>
           <h3 className="font-display text-base font-semibold">Model Usage</h3>
         </div>
-        <button className="grid h-7 w-7 place-items-center rounded-md bg-white/5 text-muted-foreground hover:text-foreground" aria-label="Expand">
+        <button
+          className="grid h-7 w-7 place-items-center rounded-md bg-white/5 text-muted-foreground hover:text-foreground"
+          aria-label="Expand"
+        >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -467,25 +809,43 @@ function ModelUsage() {
         <div className="relative h-44">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie data={modelUsage} dataKey="value" innerRadius={52} outerRadius={72} paddingAngle={3} stroke="none">
-                {modelUsage.map((m, i) => <Cell key={i} fill={m.fill} />)}
+              <Pie
+                data={modelUsage}
+                dataKey="value"
+                innerRadius={52}
+                outerRadius={72}
+                paddingAngle={3}
+                stroke="none"
+              >
+                {modelUsage.map((m, i) => (
+                  <Cell key={i} fill={m.fill} />
+                ))}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <div className="text-center">
-              <div className="font-display text-xl font-semibold tabular-nums">{total ? `${total.toLocaleString()}%` : "—"}</div>
-              <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{total ? "Total Mix" : "No usage data"}</div>
+              <div className="font-display text-xl font-semibold tabular-nums">
+                {total ? `${total.toLocaleString()}%` : "—"}
+              </div>
+              <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                {total ? "Total Mix" : "No usage data"}
+              </div>
             </div>
           </div>
         </div>
         <ul className="space-y-2 text-sm">
           {modelUsage.map((m) => (
             <li key={m.name} className="flex items-center gap-3">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: m.fill, boxShadow: `0 0 10px ${m.fill}` }} />
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: m.fill, boxShadow: `0 0 10px ${m.fill}` }}
+              />
               <span className="flex-1 truncate text-foreground/90">{m.name}</span>
               <span className="font-mono tabular-nums text-muted-foreground">{m.value}%</span>
-              <span className="w-16 text-right font-mono tabular-nums text-foreground/70">{(m.value * 280).toLocaleString()}</span>
+              <span className="w-16 text-right font-mono tabular-nums text-foreground/70">
+                {(m.value * 280).toLocaleString()}
+              </span>
             </li>
           ))}
         </ul>
@@ -498,18 +858,25 @@ function ModelUsage() {
 function WorkflowGraph() {
   // node coordinates (responsive via viewBox)
   const positions: Record<string, { x: number; y: number }> = {
-    app:    { x: 60,  y: 130 },
-    gw:     { x: 200, y: 130 },
-    sec:    { x: 340, y: 60  },
-    cost:   { x: 340, y: 200 },
+    app: { x: 60, y: 130 },
+    gw: { x: 200, y: 130 },
+    sec: { x: 340, y: 60 },
+    cost: { x: 340, y: 200 },
     router: { x: 500, y: 130 },
-    model:  { x: 660, y: 70  },
-    heal:   { x: 660, y: 190 },
-    resp:   { x: 820, y: 130 },
+    model: { x: 660, y: 70 },
+    heal: { x: 660, y: 190 },
+    resp: { x: 820, y: 130 },
   };
   const edges: [string, string][] = [
-    ["app","gw"], ["gw","sec"], ["gw","cost"], ["sec","router"], ["cost","router"],
-    ["router","model"], ["router","heal"], ["model","resp"], ["heal","resp"],
+    ["app", "gw"],
+    ["gw", "sec"],
+    ["gw", "cost"],
+    ["sec", "router"],
+    ["cost", "router"],
+    ["router", "model"],
+    ["router", "heal"],
+    ["model", "resp"],
+    ["heal", "resp"],
   ];
 
   return (
@@ -521,7 +888,9 @@ function WorkflowGraph() {
             <Workflow className="h-3.5 w-3.5" /> Flagship
           </div>
           <h3 className="mt-0.5 font-display text-lg font-semibold">AI Workflow Monitor</h3>
-          <p className="text-xs text-muted-foreground">Live execution graph for every request flowing through the Orchestra pipeline.</p>
+          <p className="text-xs text-muted-foreground">
+            Live execution graph for every request flowing through the Orchestra pipeline.
+          </p>
         </div>
         <div className="flex items-center gap-2 text-xs">
           <button className="flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-muted-foreground hover:text-foreground">
@@ -542,20 +911,34 @@ function WorkflowGraph() {
             </linearGradient>
             <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
               <feGaussianBlur stdDeviation="3" result="b" />
-              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
             </filter>
           </defs>
 
           {edges.map(([a, b], i) => {
-            const p1 = positions[a], p2 = positions[b];
+            const p1 = positions[a],
+              p2 = positions[b];
             return (
               <g key={`${a}-${b}`}>
-                <path d={`M${p1.x + 50},${p1.y} C${(p1.x + p2.x) / 2},${p1.y} ${(p1.x + p2.x) / 2},${p2.y} ${p2.x - 50},${p2.y}`}
-                      fill="none" stroke="oklch(1 0 0 / 0.08)" strokeWidth="2" />
-                <path d={`M${p1.x + 50},${p1.y} C${(p1.x + p2.x) / 2},${p1.y} ${(p1.x + p2.x) / 2},${p2.y} ${p2.x - 50},${p2.y}`}
-                      fill="none" stroke="url(#edgeGrad)" strokeWidth="2" strokeDasharray="6 8"
-                      className="animate-dash-flow" filter="url(#glow)"
-                      style={{ animationDelay: `${i * 0.15}s` }} />
+                <path
+                  d={`M${p1.x + 50},${p1.y} C${(p1.x + p2.x) / 2},${p1.y} ${(p1.x + p2.x) / 2},${p2.y} ${p2.x - 50},${p2.y}`}
+                  fill="none"
+                  stroke="oklch(1 0 0 / 0.08)"
+                  strokeWidth="2"
+                />
+                <path
+                  d={`M${p1.x + 50},${p1.y} C${(p1.x + p2.x) / 2},${p1.y} ${(p1.x + p2.x) / 2},${p2.y} ${p2.x - 50},${p2.y}`}
+                  fill="none"
+                  stroke="url(#edgeGrad)"
+                  strokeWidth="2"
+                  strokeDasharray="6 8"
+                  className="animate-dash-flow"
+                  filter="url(#glow)"
+                  style={{ animationDelay: `${i * 0.15}s` }}
+                />
               </g>
             );
           })}
@@ -565,14 +948,38 @@ function WorkflowGraph() {
             const Icon = n.icon;
             return (
               <g key={n.id} transform={`translate(${p.x - 50}, ${p.y - 32})`}>
-                <rect width="100" height="64" rx="14"
-                      fill="oklch(0.21 0.05 270 / 0.95)" stroke={n.color} strokeOpacity="0.5" />
-                <rect width="100" height="64" rx="14" fill="none" stroke={n.color} strokeOpacity="0.25"
-                      strokeWidth="6" filter="url(#glow)" />
-                <circle cx="86" cy="12" r="3.5" fill={n.color} className="animate-pulse-dot" style={{ color: n.color }} />
+                <rect
+                  width="100"
+                  height="64"
+                  rx="14"
+                  fill="oklch(0.21 0.05 270 / 0.95)"
+                  stroke={n.color}
+                  strokeOpacity="0.5"
+                />
+                <rect
+                  width="100"
+                  height="64"
+                  rx="14"
+                  fill="none"
+                  stroke={n.color}
+                  strokeOpacity="0.25"
+                  strokeWidth="6"
+                  filter="url(#glow)"
+                />
+                <circle
+                  cx="86"
+                  cy="12"
+                  r="3.5"
+                  fill={n.color}
+                  className="animate-pulse-dot"
+                  style={{ color: n.color }}
+                />
                 <foreignObject x="10" y="10" width="80" height="46">
                   <div className="flex h-full flex-col justify-center">
-                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em]" style={{ color: n.color }}>
+                    <div
+                      className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em]"
+                      style={{ color: n.color }}
+                    >
                       <Icon className="h-3 w-3" />
                       {n.label}
                     </div>
@@ -582,17 +989,25 @@ function WorkflowGraph() {
               </g>
             );
           })}
-
         </svg>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-violet)] animate-pulse-dot text-[var(--neon-violet)]" /> Active path</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-cyan)]" /> Streaming</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-pink)]" /> Recovery</span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--neon-violet)] animate-pulse-dot text-[var(--neon-violet)]" />{" "}
+              Active path
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--neon-cyan)]" /> Streaming
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--neon-pink)]" /> Recovery
+            </span>
           </div>
           <div className="flex items-center gap-2 font-mono">
-            <span>No request selected</span><span className="text-muted-foreground/60">·</span><span>—</span>
+            <span>No request selected</span>
+            <span className="text-muted-foreground/60">·</span>
+            <span>—</span>
           </div>
         </div>
       </div>
@@ -605,7 +1020,13 @@ function LiveRequests() {
   useEffect(() => {
     if (requests.length === 0) return;
     const id = setInterval(() => {
-      setRequests((prev) => prev.length ? prev.map((item, index) => index === 0 ? { ...item, time: new Date().toLocaleTimeString() } : item) : prev);
+      setRequests((prev) =>
+        prev.length
+          ? prev.map((item, index) =>
+              index === 0 ? { ...item, time: new Date().toLocaleTimeString() } : item,
+            )
+          : prev,
+      );
     }, 5000);
     return () => clearInterval(id);
   }, [requests.length]);
@@ -628,18 +1049,27 @@ function LiveRequests() {
         </select>
       </div>
       <ul className="flex-1 space-y-2 overflow-y-auto pr-1">
-        {requests.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">No activity yet.</li>}
+        {requests.length === 0 && (
+          <li className="py-8 text-center text-sm text-muted-foreground">No activity yet.</li>
+        )}
         {requests.map((r, i) => {
           const t = statusTone(r.status);
           return (
-            <li key={`${r.time}-${i}`}
-                className="group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-2.5 transition-colors hover:border-white/10 hover:bg-white/[0.04] animate-rise-in">
-              <div className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: `${t.dot}1f`, color: t.dot as string }}>
+            <li
+              key={`${r.time}-${i}`}
+              className="group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-2.5 transition-colors hover:border-white/10 hover:bg-white/[0.04] animate-rise-in"
+            >
+              <div
+                className="grid h-9 w-9 place-items-center rounded-lg"
+                style={{ background: `${t.dot}1f`, color: t.dot as string }}
+              >
                 <Brain className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="truncate font-mono text-[11px] text-muted-foreground">{r.time}</span>
+                  <span className="truncate font-mono text-[11px] text-muted-foreground">
+                    {r.time}
+                  </span>
                   <span className="truncate text-sm font-medium">{r.model}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -651,15 +1081,24 @@ function LiveRequests() {
                 </div>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${t.bg} ${t.text}`}>
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: t.dot as string }} />
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${t.bg} ${t.text}`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ background: t.dot as string }}
+                  />
                   {r.status}
                 </span>
                 <span className="font-mono text-[10px] text-muted-foreground">{r.stage}</span>
               </div>
               <span className="pointer-events-none absolute inset-x-2 -bottom-px h-px overflow-hidden">
-                <span className="absolute inset-y-0 left-0 w-1/3 animate-shimmer"
-                      style={{ background: `linear-gradient(90deg, transparent, ${t.dot}, transparent)` }} />
+                <span
+                  className="absolute inset-y-0 left-0 w-1/3 animate-shimmer"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, ${t.dot}, transparent)`,
+                  }}
+                />
               </span>
             </li>
           );
@@ -676,27 +1115,56 @@ function SystemHealth() {
     <div className="glass-card p-4 md:p-5">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Infrastructure</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            Infrastructure
+          </div>
           <h3 className="font-display text-base font-semibold">System Health</h3>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative h-16 w-16">
             <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
-              <circle cx="32" cy="32" r="26" stroke="oklch(1 0 0 / 0.08)" strokeWidth="6" fill="none" />
-              <circle cx="32" cy="32" r="26" stroke="var(--neon-green)" strokeWidth="6" fill="none"
-                      strokeLinecap="round" strokeDasharray="0 163.36"
-                      style={{ filter: "drop-shadow(0 0 6px var(--neon-green))" }} />
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                stroke="oklch(1 0 0 / 0.08)"
+                strokeWidth="6"
+                fill="none"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                stroke="var(--neon-green)"
+                strokeWidth="6"
+                fill="none"
+                strokeLinecap="round"
+                strokeDasharray="0 163.36"
+                style={{ filter: "drop-shadow(0 0 6px var(--neon-green))" }}
+              />
             </svg>
-            <div className="absolute inset-0 grid place-items-center font-display text-sm font-semibold text-[var(--neon-green)]">—</div>
+            <div className="absolute inset-0 grid place-items-center font-display text-sm font-semibold text-[var(--neon-green)]">
+              —
+            </div>
           </div>
         </div>
       </div>
       <ul className="grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
-        {SYSTEM_HEALTH.length === 0 && <li className="col-span-full py-5 text-center text-sm text-muted-foreground">Provider health data is unavailable.</li>}
+        {SYSTEM_HEALTH.length === 0 && (
+          <li className="col-span-full py-5 text-center text-sm text-muted-foreground">
+            Provider health data is unavailable.
+          </li>
+        )}
         {SYSTEM_HEALTH.map((c) => (
-          <li key={c.name} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-2.5 py-1.5">
+          <li
+            key={c.name}
+            className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-2.5 py-1.5"
+          >
             <span className="flex items-center gap-2 text-foreground/85">
-              <span className="h-2 w-2 rounded-full animate-pulse-dot" style={{ background: dot(c.status), color: dot(c.status) }} />
+              <span
+                className="h-2 w-2 rounded-full animate-pulse-dot"
+                style={{ background: dot(c.status), color: dot(c.status) }}
+              />
               <span className="truncate">{c.name}</span>
             </span>
             <span className="font-mono text-xs" style={{ color: dot(c.status) }}>
@@ -726,21 +1194,31 @@ function CostIntelligence() {
           <h3 className="font-display text-base font-semibold">Spend vs Savings vs Projection</h3>
         </div>
         <div className="hidden gap-3 text-xs md:flex">
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-amber)]" /> Spend</span>
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-green)]" /> Saved</span>
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--neon-violet)]" /> Projected</span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--neon-amber)]" /> Spend
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--neon-green)]" /> Saved
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--neon-violet)]" /> Projected
+          </span>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           { l: "Daily Spend", v: "—", c: "var(--neon-amber)" },
-          { l: "Monthly",     v: "—", c: "var(--neon-violet)" },
-          { l: "Saved",       v: "—", c: "var(--neon-green)" },
+          { l: "Monthly", v: "—", c: "var(--neon-violet)" },
+          { l: "Saved", v: "—", c: "var(--neon-green)" },
           { l: "Budget Used", v: "—", c: "var(--neon-cyan)" },
         ].map((s) => (
           <div key={s.l} className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
-            <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{s.l}</div>
-            <div className="font-display text-lg font-semibold" style={{ color: s.c }}>{s.v}</div>
+            <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              {s.l}
+            </div>
+            <div className="font-display text-lg font-semibold" style={{ color: s.c }}>
+              {s.v}
+            </div>
           </div>
         ))}
       </div>
@@ -749,11 +1227,43 @@ function CostIntelligence() {
           <LineChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
             <CartesianGrid stroke="oklch(1 0 0 / 0.05)" vertical={false} />
             <XAxis dataKey="t" hide />
-            <YAxis stroke="oklch(1 0 0 / 0.3)" fontSize={10} tickLine={false} axisLine={false} width={28} />
-            <Tooltip contentStyle={{ background: "var(--surface-2)", border: "1px solid oklch(1 0 0 / 0.1)", borderRadius: 10, fontSize: 12 }} />
-            <Line type="monotone" dataKey="spend"     stroke="var(--neon-amber)"  strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="saved"     stroke="var(--neon-green)"  strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="projected" stroke="var(--neon-violet)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+            <YAxis
+              stroke="oklch(1 0 0 / 0.3)"
+              fontSize={10}
+              tickLine={false}
+              axisLine={false}
+              width={28}
+            />
+            <Tooltip
+              contentStyle={{
+                background: "var(--surface-2)",
+                border: "1px solid oklch(1 0 0 / 0.1)",
+                borderRadius: 10,
+                fontSize: 12,
+              }}
+            />
+            <Line
+              type="monotone"
+              dataKey="spend"
+              stroke="var(--neon-amber)"
+              strokeWidth={2}
+              dot={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="saved"
+              stroke="var(--neon-green)"
+              strokeWidth={2}
+              dot={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="projected"
+              stroke="var(--neon-violet)"
+              strokeWidth={2}
+              strokeDasharray="4 4"
+              dot={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -765,8 +1275,10 @@ function SecurityCenter() {
   const max = Math.max(...SECURITY_THREATS.map((t) => t.value));
   return (
     <div className="glass-card relative overflow-hidden p-4 md:p-5">
-      <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full blur-3xl"
-           style={{ background: "oklch(0.74 0.24 340 / 0.25)" }} />
+      <div
+        className="absolute -right-10 -top-10 h-40 w-40 rounded-full blur-3xl"
+        style={{ background: "oklch(0.74 0.24 340 / 0.25)" }}
+      />
       <div className="relative mb-3 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[var(--neon-pink)]">
@@ -774,22 +1286,39 @@ function SecurityCenter() {
           </div>
           <h3 className="font-display text-base font-semibold">Live Threat Monitor</h3>
         </div>
-          <div className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
           Threat Level: Unknown
         </div>
       </div>
       <div className="relative grid grid-cols-[120px_minmax(0,1fr)] items-center gap-4">
         <div className="relative grid place-items-center">
           <svg viewBox="0 0 120 120" className="h-28 w-28 -rotate-90">
-            <circle cx="60" cy="60" r="48" stroke="oklch(1 0 0 / 0.08)" strokeWidth="8" fill="none" />
-            <circle cx="60" cy="60" r="48" stroke="var(--neon-pink)" strokeWidth="8" fill="none"
-                    strokeLinecap="round" strokeDasharray="0 301.5"
-                    style={{ filter: "drop-shadow(0 0 8px var(--neon-pink))" }} />
+            <circle
+              cx="60"
+              cy="60"
+              r="48"
+              stroke="oklch(1 0 0 / 0.08)"
+              strokeWidth="8"
+              fill="none"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="48"
+              stroke="var(--neon-pink)"
+              strokeWidth="8"
+              fill="none"
+              strokeLinecap="round"
+              strokeDasharray="0 301.5"
+              style={{ filter: "drop-shadow(0 0 8px var(--neon-pink))" }}
+            />
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
               <div className="font-display text-2xl font-semibold text-[var(--neon-pink)]">—</div>
-              <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Blocked</div>
+              <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                Blocked
+              </div>
             </div>
           </div>
         </div>
@@ -798,8 +1327,14 @@ function SecurityCenter() {
             <li key={t.label} className="flex items-center gap-3">
               <span className="w-32 truncate text-sm text-foreground/85">{t.label}</span>
               <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
-                <div className="absolute inset-y-0 left-0 rounded-full"
-                     style={{ width: `${(t.value / max) * 100}%`, background: t.color, boxShadow: `0 0 12px ${t.color}` }} />
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full"
+                  style={{
+                    width: `${(t.value / max) * 100}%`,
+                    background: t.color,
+                    boxShadow: `0 0 12px ${t.color}`,
+                  }}
+                />
               </div>
               <span className="w-8 text-right font-mono text-xs text-foreground/80">{t.value}</span>
             </li>
@@ -823,18 +1358,24 @@ function SelfHealing() {
         </div>
         <div className="text-right">
           <div className="font-display text-2xl font-semibold text-[var(--neon-green)]">—</div>
-          <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Recovery Rate</div>
+          <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            Recovery Rate
+          </div>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           { l: "Recovered", v: "0", c: "var(--neon-green)" },
-          { l: "Retries",   v: "0", c: "var(--neon-cyan)" },
-          { l: "Failed",    v: "0", c: "var(--neon-red)" },
+          { l: "Retries", v: "0", c: "var(--neon-cyan)" },
+          { l: "Failed", v: "0", c: "var(--neon-red)" },
         ].map((s) => (
           <div key={s.l} className="rounded-lg border border-white/5 bg-white/[0.02] px-2 py-2">
-            <div className="font-display text-lg font-semibold" style={{ color: s.c }}>{s.v}</div>
-            <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{s.l}</div>
+            <div className="font-display text-lg font-semibold" style={{ color: s.c }}>
+              {s.v}
+            </div>
+            <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              {s.l}
+            </div>
           </div>
         ))}
       </div>
@@ -847,9 +1388,28 @@ function SelfHealing() {
                 <stop offset="100%" stopColor="var(--neon-green)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <Area type="monotone" dataKey="recovered" stroke="var(--neon-green)" strokeWidth={2} fill="url(#gRec)" />
-            <Area type="monotone" dataKey="failed" stroke="var(--neon-red)" strokeWidth={1.5} fill="none" />
-            <Tooltip contentStyle={{ background: "var(--surface-2)", border: "1px solid oklch(1 0 0 / 0.1)", borderRadius: 10, fontSize: 12 }} />
+            <Area
+              type="monotone"
+              dataKey="recovered"
+              stroke="var(--neon-green)"
+              strokeWidth={2}
+              fill="url(#gRec)"
+            />
+            <Area
+              type="monotone"
+              dataKey="failed"
+              stroke="var(--neon-red)"
+              strokeWidth={1.5}
+              fill="none"
+            />
+            <Tooltip
+              contentStyle={{
+                background: "var(--surface-2)",
+                border: "1px solid oklch(1 0 0 / 0.1)",
+                borderRadius: 10,
+                fontSize: 12,
+              }}
+            />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -857,12 +1417,18 @@ function SelfHealing() {
       <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-2 text-[11px]">
         {["Failure", "Retry", "Switch Model", "Success"].map((s, i, arr) => (
           <div key={s} className="flex items-center gap-2">
-            <span className="rounded-md px-2 py-1"
-                  style={{
-                    background: i === 3 ? "oklch(0.85 0.21 155 / 0.16)" : "oklch(1 0 0 / 0.05)",
-                    color: i === 3 ? "var(--neon-green)" : "var(--foreground)",
-                  }}>{s}</span>
-            {i < arr.length - 1 && <ChevronRight className="h-3 w-3 text-[var(--neon-cyan)] animate-glow-pulse" />}
+            <span
+              className="rounded-md px-2 py-1"
+              style={{
+                background: i === 3 ? "oklch(0.85 0.21 155 / 0.16)" : "oklch(1 0 0 / 0.05)",
+                color: i === 3 ? "var(--neon-green)" : "var(--foreground)",
+              }}
+            >
+              {s}
+            </span>
+            {i < arr.length - 1 && (
+              <ChevronRight className="h-3 w-3 text-[var(--neon-cyan)] animate-glow-pulse" />
+            )}
           </div>
         ))}
       </div>
@@ -882,49 +1448,79 @@ function ProviderStatus() {
         </div>
         <button className="text-xs text-muted-foreground hover:text-foreground">View all →</button>
       </div>
-      {PROVIDERS.length === 0 ? <div className="py-6 text-center text-sm text-muted-foreground">Provider health data is unavailable.</div> : <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {PROVIDERS.map((p) => (
-          <StaggerItem key={p.name} className="group relative overflow-hidden rounded-xl border border-white/5 bg-white/[0.02] p-3 transition-all hover:-translate-y-0.5 hover:border-white/10">
-            <div className="absolute inset-x-0 -top-px h-px" style={{ background: `linear-gradient(90deg, transparent, ${p.color}, transparent)` }} />
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: `${p.color}1f`, color: p.color }}>
-                  <Brain className="h-3.5 w-3.5" />
-                </span>
-                <span className="text-sm font-medium">{p.name}</span>
+      {PROVIDERS.length === 0 ? (
+        <div className="py-6 text-center text-sm text-muted-foreground">
+          Provider health data is unavailable.
+        </div>
+      ) : (
+        <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {PROVIDERS.map((p) => (
+            <StaggerItem
+              key={p.name}
+              className="group relative overflow-hidden rounded-xl border border-white/5 bg-white/[0.02] p-3 transition-all hover:-translate-y-0.5 hover:border-white/10"
+            >
+              <div
+                className="absolute inset-x-0 -top-px h-px"
+                style={{
+                  background: `linear-gradient(90deg, transparent, ${p.color}, transparent)`,
+                }}
+              />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="grid h-7 w-7 place-items-center rounded-md"
+                    style={{ background: `${p.color}1f`, color: p.color }}
+                  >
+                    <Brain className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-sm font-medium">{p.name}</span>
+                </div>
+                <span
+                  className="h-2 w-2 rounded-full animate-pulse-dot"
+                  style={{
+                    background: p.health >= 95 ? "var(--neon-green)" : "var(--neon-amber)",
+                    color: p.health >= 95 ? "var(--neon-green)" : "var(--neon-amber)",
+                  }}
+                />
               </div>
-              <span className="h-2 w-2 rounded-full animate-pulse-dot"
-                    style={{ background: p.health >= 95 ? "var(--neon-green)" : "var(--neon-amber)", color: p.health >= 95 ? "var(--neon-green)" : "var(--neon-amber)" }} />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
-              <div className="rounded-md bg-white/[0.03] px-2 py-1">
-                <div className="text-muted-foreground">Latency</div>
-                <div className="font-mono text-foreground/90">{p.latency}ms</div>
+              <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
+                <div className="rounded-md bg-white/[0.03] px-2 py-1">
+                  <div className="text-muted-foreground">Latency</div>
+                  <div className="font-mono text-foreground/90">{p.latency}ms</div>
+                </div>
+                <div className="rounded-md bg-white/[0.03] px-2 py-1">
+                  <div className="text-muted-foreground">Uptime</div>
+                  <div className="font-mono text-[var(--neon-green)]">{p.uptime}%</div>
+                </div>
+                <div className="rounded-md bg-white/[0.03] px-2 py-1">
+                  <div className="text-muted-foreground">Requests</div>
+                  <div className="font-mono">{p.requests.toLocaleString()}</div>
+                </div>
+                <div className="rounded-md bg-white/[0.03] px-2 py-1">
+                  <div className="text-muted-foreground">Avg Cost</div>
+                  <div className="font-mono">${p.avgCost.toFixed(3)}</div>
+                </div>
               </div>
-              <div className="rounded-md bg-white/[0.03] px-2 py-1">
-                <div className="text-muted-foreground">Uptime</div>
-                <div className="font-mono text-[var(--neon-green)]">{p.uptime}%</div>
+              <div className="mt-3">
+                <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <span>Health</span>
+                  <span style={{ color: p.color }}>{p.health}%</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${p.health}%`,
+                      background: p.color,
+                      boxShadow: `0 0 10px ${p.color}`,
+                    }}
+                  />
+                </div>
               </div>
-              <div className="rounded-md bg-white/[0.03] px-2 py-1">
-                <div className="text-muted-foreground">Requests</div>
-                <div className="font-mono">{p.requests.toLocaleString()}</div>
-              </div>
-              <div className="rounded-md bg-white/[0.03] px-2 py-1">
-                <div className="text-muted-foreground">Avg Cost</div>
-                <div className="font-mono">${p.avgCost.toFixed(3)}</div>
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                <span>Health</span><span style={{ color: p.color }}>{p.health}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
-                <div className="h-full rounded-full" style={{ width: `${p.health}%`, background: p.color, boxShadow: `0 0 10px ${p.color}` }} />
-              </div>
-            </div>
-          </StaggerItem>
-        ))}
-      </StaggerGroup>}
+            </StaggerItem>
+          ))}
+        </StaggerGroup>
+      )}
     </div>
   );
 }
@@ -939,25 +1535,43 @@ function ActivityTimeline() {
           </div>
           <h3 className="font-display text-base font-semibold">Activity Stream</h3>
         </div>
-        <span className="rounded-md bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">Telemetry</span>
+        <span className="rounded-md bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+          Telemetry
+        </span>
       </div>
       <ol className="relative ml-2 flex-1 space-y-3 overflow-y-auto border-l border-white/10 pl-4 pr-1">
-        {TIMELINE.length === 0 && <li className="py-8 text-sm text-muted-foreground">No activity recorded yet.</li>}
+        {TIMELINE.length === 0 && (
+          <li className="py-8 text-sm text-muted-foreground">No activity recorded yet.</li>
+        )}
         {TIMELINE.map((e, i) => {
-          const c = e.kind === "security" ? "var(--neon-pink)"
-                 : e.kind === "route"    ? "var(--neon-violet)"
-                 : e.kind === "heal"     ? "var(--neon-green)"
-                 : e.kind === "switch"   ? "var(--neon-cyan)"
-                 : e.kind === "cost"     ? "var(--neon-amber)"
-                 : "var(--neon-violet)";
+          const c =
+            e.kind === "security"
+              ? "var(--neon-pink)"
+              : e.kind === "route"
+                ? "var(--neon-violet)"
+                : e.kind === "heal"
+                  ? "var(--neon-green)"
+                  : e.kind === "switch"
+                    ? "var(--neon-cyan)"
+                    : e.kind === "cost"
+                      ? "var(--neon-amber)"
+                      : "var(--neon-violet)";
           return (
-            <li key={i} className="relative animate-rise-in" style={{ animationDelay: `${i * 50}ms` }}>
-              <span className="absolute -left-[22px] top-1.5 grid h-3 w-3 place-items-center rounded-full"
-                    style={{ background: c, boxShadow: `0 0 10px ${c}` }} />
+            <li
+              key={i}
+              className="relative animate-rise-in"
+              style={{ animationDelay: `${i * 50}ms` }}
+            >
+              <span
+                className="absolute -left-[22px] top-1.5 grid h-3 w-3 place-items-center rounded-full"
+                style={{ background: c, boxShadow: `0 0 10px ${c}` }}
+              />
               <div className="text-xs text-foreground/90">{e.text}</div>
               <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
                 <span className="font-mono">{e.t}</span>
-                <span className="rounded-sm px-1 py-px" style={{ background: `${c}22`, color: c }}>{e.tag}</span>
+                <span className="rounded-sm px-1 py-px" style={{ background: `${c}22`, color: c }}>
+                  {e.tag}
+                </span>
               </div>
             </li>
           );
@@ -994,33 +1608,104 @@ function Dashboard() {
   const [metricsLoading, setMetricsLoading] = useState(true);
   useEffect(() => {
     let active = true;
-    if (!session.accessToken) { setMetricsLoading(false); return () => { active = false; }; }
-    void ensureProject().then((projectId) => {
-      if (!projectId) throw new Error("Select or create a project to view dashboard metrics.");
-      return api.get<any>(`/api/v1/metrics?projectId=${encodeURIComponent(projectId)}`);
-    }).then((data) => { if (!active) return; const total = Number(data.requestCount ?? 0); const failed = Number(data.errorCount ?? 0); setMetrics({ totalRequests: total, successful: Math.max(0, total - failed), failed, recovered: 0, totalCost: Number(data.totalCost ?? 0), avgLatencyMs: Number(data.averageLatencyMs ?? 0), avgTokens: total ? Math.round((Number(data.inputTokens ?? 0) + Number(data.outputTokens ?? 0)) / total) : 0, blockedRequests: 0, activeModels: Array.isArray(data.byProvider) ? data.byProvider.length : 0, recoveryRate: 0, gatewayHealth: total ? ((total - failed) / total) * 100 : 0 }); })
-      .catch((error) => { if (!active) return; if (error instanceof ApiError && error.status === 401) session.clear(); setMetricsError(error instanceof Error ? error.message : "Unable to load metrics. Check gateway connection."); })
-      .finally(() => { if (active) setMetricsLoading(false); });
-    return () => { active = false; };
+    if (!session.accessToken) {
+      setMetricsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+    void ensureProject()
+      .then((projectId) => {
+        if (!projectId) throw new Error("Select or create a project to view dashboard metrics.");
+        return api.get<{
+          requestCount?: number;
+          errorCount?: number;
+          totalCost?: number;
+          averageLatencyMs?: number;
+          inputTokens?: number;
+          outputTokens?: number;
+          byProvider?: unknown[];
+        }>(`/api/v1/metrics?projectId=${encodeURIComponent(projectId)}`);
+      })
+      .then((data) => {
+        if (!active) return;
+        const total = Number(data.requestCount ?? 0);
+        const failed = Number(data.errorCount ?? 0);
+        setMetrics({
+          totalRequests: total,
+          successful: Math.max(0, total - failed),
+          failed,
+          recovered: 0,
+          totalCost: Number(data.totalCost ?? 0),
+          avgLatencyMs: Number(data.averageLatencyMs ?? 0),
+          avgTokens: total
+            ? Math.round((Number(data.inputTokens ?? 0) + Number(data.outputTokens ?? 0)) / total)
+            : 0,
+          blockedRequests: 0,
+          activeModels: Array.isArray(data.byProvider) ? data.byProvider.length : 0,
+          recoveryRate: 0,
+          gatewayHealth: total ? ((total - failed) / total) * 100 : 0,
+        });
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) session.clear();
+        setMetricsError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load metrics. Check gateway connection.",
+        );
+      })
+      .finally(() => {
+        if (active) setMetricsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   const dashboardKpis = KPIS.map((k) => {
     if (!metrics) return k;
     const values: Record<string, number> = {
-      'Total Requests': metrics.totalRequests, 'Successful': metrics.successful, 'Failed': metrics.failed,
-      "Today's Cost": metrics.totalCost, 'Avg Latency': metrics.avgLatencyMs, 'Avg Tokens': metrics.avgTokens, 'Active Providers': metrics.activeModels,
+      "Total Requests": metrics.totalRequests,
+      Successful: metrics.successful,
+      Failed: metrics.failed,
+      "Today's Cost": metrics.totalCost,
+      "Avg Latency": metrics.avgLatencyMs,
+      "Avg Tokens": metrics.avgTokens,
+      "Active Providers": metrics.activeModels,
     };
-    return k.label in values ? { ...k, value: values[k.label], delta: metrics.totalRequests ? 'Live' : 'No data' } : k;
+    return k.label in values
+      ? { ...k, value: values[k.label], delta: metrics.totalRequests ? "Live" : "No data" }
+      : k;
   });
   return (
     <AppShell>
       <Hero />
-      {metricsLoading && <div role="status" className="glass-panel p-3 text-sm text-muted-foreground">Loading metrics…</div>}
-      {metricsError && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">Unable to load metrics. {metricsError}</div>}
-      {metrics && metrics.totalRequests === 0 && <div className="glass-panel p-3 text-sm text-muted-foreground">No activity yet.</div>}
+      {metricsLoading && (
+        <div role="status" className="glass-panel p-3 text-sm text-muted-foreground">
+          Loading metrics…
+        </div>
+      )}
+      {metricsError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+        >
+          Unable to load metrics. {metricsError}
+        </div>
+      )}
+      {metrics && metrics.totalRequests === 0 && (
+        <div className="glass-panel p-3 text-sm text-muted-foreground">No activity yet.</div>
+      )}
 
       {/* KPI grid */}
-      <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        {dashboardKpis.map((k, i) => <KpiCard key={k.label} k={k} idx={i} />)}
+      <section
+        aria-label="Key metrics"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+      >
+        {dashboardKpis.map((k, i) => (
+          <KpiCard key={k.label} k={k} idx={i} />
+        ))}
       </section>
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">

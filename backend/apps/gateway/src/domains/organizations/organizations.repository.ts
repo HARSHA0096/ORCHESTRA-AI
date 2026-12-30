@@ -32,7 +32,9 @@ export class OrganizationsRepository {
   async findMembers(orgId: string) {
     return prisma.orgMembership.findMany({
       where: { organizationId: orgId, deletedAt: null },
-      include: { user: { select: { id: true, email: true, firstName: true, lastName: true, status: true } } },
+      include: {
+        user: { select: { id: true, email: true, firstName: true, lastName: true, status: true } },
+      },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -43,7 +45,13 @@ export class OrganizationsRepository {
     });
   }
 
-  async addMember(data: { userId: string; organizationId: string; role: string; invitedBy?: string; status?: string }) {
+  async addMember(data: {
+    userId: string;
+    organizationId: string;
+    role: string;
+    invitedBy?: string;
+    status?: string;
+  }) {
     return prisma.orgMembership.create({
       data: {
         userId: data.userId,

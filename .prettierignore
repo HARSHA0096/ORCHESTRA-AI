@@ -6,3 +6,7 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+backend
+functions
+src/routeTree.gen.ts
+.wrangler

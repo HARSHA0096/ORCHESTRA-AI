@@ -1,0 +1,30 @@
+# Staging gateway. Postgres/Redis are external (managed) services.
+# Supply values via the staging platform secret store / local shell env.
+# DEMO_MODE=true is allowed here only; production compose forces false.
+services:
+  gateway:
+    image: ${ORCHESTRA_GATEWAY_IMAGE:-orchestra-ai-gateway:staging}
+    restart: unless-stopped
+    ports: ["${PORT:-3001}:3001"]
+    environment:
+      NODE_ENV: ${NODE_ENV:-development} # demo mode is rejected in production by design
+      PORT: 3001
+      HOST: 0.0.0.0
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      API_KEY_SALT: ${API_KEY_SALT:?API_KEY_SALT is required}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3001/live"]
+      interval: 20s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    stop_grace_period: 30s
+    security_opt: ["no-new-privileges:true"]

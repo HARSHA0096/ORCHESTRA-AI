@@ -31,7 +31,9 @@ export class RetryEngine {
                   data: {
                     requestId: fallback.requestId,
                     projectId: fallback.projectId,
-                    failureReason: fallback.failureReason ?? (error instanceof Error ? error.message : String(error)),
+                    failureReason:
+                      fallback.failureReason ??
+                      (error instanceof Error ? error.message : String(error)),
                     fallbackProviderId: fallback.fallbackProviderId ?? undefined,
                     fallbackModelId: fallback.fallbackModelId ?? undefined,
                     attempts: fallback.attempts ?? 1,
@@ -47,7 +49,9 @@ export class RetryEngine {
                   data: {
                     requestId: fallback.requestId,
                     projectId: fallback.projectId,
-                    failureReason: fallback.failureReason ?? (error instanceof Error ? error.message : String(error)),
+                    failureReason:
+                      fallback.failureReason ??
+                      (error instanceof Error ? error.message : String(error)),
                     fallbackProviderId: fallback.fallbackProviderId ?? undefined,
                     fallbackModelId: fallback.fallbackModelId ?? undefined,
                     attempts: fallback.attempts ?? 1,
@@ -62,7 +66,7 @@ export class RetryEngine {
           throw error;
         }
         attempt += 1;
-        const exponentialDelay = delayMs * (2 ** (attempt - 1));
+        const exponentialDelay = delayMs * 2 ** (attempt - 1);
         const jitter = Math.floor(Math.random() * Math.max(1, Math.floor(exponentialDelay * 0.25)));
         await new Promise((resolve) => setTimeout(resolve, exponentialDelay + jitter));
       }

@@ -9,7 +9,12 @@ export class IdentityRepository {
     return prisma.user.findFirst({ where: { id, deletedAt: null } });
   }
 
-  async createUser(data: { email: string; passwordHash: string; firstName: string; lastName: string }) {
+  async createUser(data: {
+    email: string;
+    passwordHash: string;
+    firstName: string;
+    lastName: string;
+  }) {
     return prisma.user.create({ data });
   }
 

@@ -1,18 +1,40 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Bell, Boxes, ChevronLeft, ChevronsUpDown, Command, Gauge,
-  History, KeyRound, LayoutDashboard, LifeBuoy, LineChart as LineIcon,
-  Moon, Network, Plug, Radar, Router as RouterIcon, Search, Settings, LogOut,
-  Shield, Sparkles, Sun, User, BellRing, X,
+  Bell,
+  Boxes,
+  ChevronLeft,
+  ChevronsUpDown,
+  Command,
+  Gauge,
+  History,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  LineChart as LineIcon,
+  Moon,
+  Network,
+  Plug,
+  Radar,
+  Router as RouterIcon,
+  Search,
+  Settings,
+  LogOut,
+  Shield,
+  Sparkles,
+  Sun,
+  User,
+  BellRing,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { AmbientField } from "@/components/ambient-field";
-import { PageTransition, springSnappy, springSoft, EASE } from "@/lib/motion";
+import { PageTransition } from "@/lib/motion";
+import { springSnappy, springSoft, EASE } from "@/lib/motion-constants";
 import { API_BASE_URL, logout, session } from "@/lib/api";
 
-export type NavItem = {
+type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   to: string;
@@ -22,41 +44,41 @@ export type NavItem = {
 
 type NavGroup = { label: string; items: NavItem[] };
 
-export const NAV_GROUPS: NavGroup[] = [
+const NAV_GROUPS: NavGroup[] = [
   {
     label: "Operate",
     items: [
-      { icon: LayoutDashboard, label: "Dashboard",  to: "/",         shortcut: "⌘1" },
-      { icon: Boxes,           label: "Projects",   to: "/projects", shortcut: "⌘2" },
-      { icon: Network,         label: "Gateway",    to: "/gateway",  shortcut: "⌘3" },
-      { icon: Shield,          label: "Security",   to: "/security", shortcut: "⌘4",  },
-      { icon: KeyRound,        label: "API Keys",   to: "/api-keys" },
-      { icon: History,         label: "History",    to: "/history" },
+      { icon: LayoutDashboard, label: "Dashboard", to: "/", shortcut: "⌘1" },
+      { icon: Boxes, label: "Projects", to: "/projects", shortcut: "⌘2" },
+      { icon: Network, label: "Gateway", to: "/gateway", shortcut: "⌘3" },
+      { icon: Shield, label: "Security", to: "/security", shortcut: "⌘4" },
+      { icon: KeyRound, label: "API Keys", to: "/api-keys" },
+      { icon: History, label: "History", to: "/history" },
     ],
   },
   {
     label: "Intelligence",
     items: [
-      { icon: Gauge,       label: "Cost Intelligence", to: "/cost",          shortcut: "⌘5" },
-      { icon: RouterIcon,  label: "Model Router",      to: "/router",        shortcut: "⌘6" },
-      { icon: LifeBuoy,    label: "Self-Healing",      to: "/self-healing",  shortcut: "⌘7" },
-      { icon: Radar,       label: "Observability",     to: "/observability", shortcut: "⌘8" },
-      { icon: Plug,        label: "Providers",         to: "/providers",     shortcut: "⌘9" },
+      { icon: Gauge, label: "Cost Intelligence", to: "/cost", shortcut: "⌘5" },
+      { icon: RouterIcon, label: "Model Router", to: "/router", shortcut: "⌘6" },
+      { icon: LifeBuoy, label: "Self-Healing", to: "/self-healing", shortcut: "⌘7" },
+      { icon: Radar, label: "Observability", to: "/observability", shortcut: "⌘8" },
+      { icon: Plug, label: "Providers", to: "/providers", shortcut: "⌘9" },
     ],
   },
   {
     label: "Workspace",
     items: [
-      { icon: LineIcon,   label: "Analytics",     to: "/analytics" },
-      { icon: BellRing,   label: "Notifications", to: "/notifications",  },
-      { icon: Settings,   label: "Settings",      to: "/settings" },
-      { icon: User,       label: "Profile",       to: "/profile" },
+      { icon: LineIcon, label: "Analytics", to: "/analytics" },
+      { icon: BellRing, label: "Notifications", to: "/notifications" },
+      { icon: Settings, label: "Settings", to: "/settings" },
+      { icon: User, label: "Profile", to: "/profile" },
     ],
   },
 ];
 
 // Flat list kept for the command palette
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 function NavLink({ it, collapsed }: { it: NavItem; collapsed: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -93,12 +115,18 @@ function NavLink({ it, collapsed }: { it: NavItem; collapsed: boolean }) {
         </>
       )}
       {!active && (
-        <span className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              style={{ background: "linear-gradient(90deg, oklch(1 0 0 / 0.05), transparent)" }} />
+        <span
+          className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          style={{ background: "linear-gradient(90deg, oklch(1 0 0 / 0.05), transparent)" }}
+        />
       )}
-      <Icon className={`relative h-4 w-4 shrink-0 transition-all duration-300 ${
-        active ? "text-[var(--neon-cyan)] drop-shadow-[0_0_6px_var(--neon-cyan)]" : "group-hover:text-[var(--neon-cyan)]"
-      }`} />
+      <Icon
+        className={`relative h-4 w-4 shrink-0 transition-all duration-300 ${
+          active
+            ? "text-[var(--neon-cyan)] drop-shadow-[0_0_6px_var(--neon-cyan)]"
+            : "group-hover:text-[var(--neon-cyan)]"
+        }`}
+      />
       {!collapsed && (
         <>
           <span className="relative flex-1 truncate text-left">{it.label}</span>
@@ -108,7 +136,9 @@ function NavLink({ it, collapsed }: { it: NavItem; collapsed: boolean }) {
             </span>
           )}
           {it.shortcut && !it.badge && (
-            <span className="relative font-mono text-[10px] text-muted-foreground/60">{it.shortcut}</span>
+            <span className="relative font-mono text-[10px] text-muted-foreground/60">
+              {it.shortcut}
+            </span>
           )}
         </>
       )}
@@ -116,7 +146,13 @@ function NavLink({ it, collapsed }: { it: NavItem; collapsed: boolean }) {
   );
 }
 
-function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed: (v: boolean) => void }) {
+function Sidebar({
+  collapsed,
+  setCollapsed,
+}: {
+  collapsed: boolean;
+  setCollapsed: (v: boolean) => void;
+}) {
   return (
     <motion.aside
       className="glass-panel sticky top-4 hidden h-[calc(100vh-2rem)] flex-col p-3 md:flex"
@@ -125,14 +161,24 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
     >
       {/* Brand */}
       <div className="mb-5 flex items-center gap-3 px-1.5">
-        <Link to="/" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-              style={{ background: "var(--gradient-violet-cyan)", boxShadow: "var(--shadow-glow-violet)" }}>
+        <Link
+          to="/"
+          className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+          style={{
+            background: "var(--gradient-violet-cyan)",
+            boxShadow: "var(--shadow-glow-violet)",
+          }}
+        >
           <Sparkles className="h-5 w-5 text-[oklch(0.16_0.04_270)]" />
         </Link>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="font-display text-[15px] font-semibold tracking-wide leading-none">ORCHESTRA</div>
-            <div className="mt-1 truncate text-[10px] uppercase tracking-[0.22em] text-muted-foreground">AI Control</div>
+            <div className="font-display text-[15px] font-semibold tracking-wide leading-none">
+              ORCHESTRA
+            </div>
+            <div className="mt-1 truncate text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              AI Control
+            </div>
           </div>
         )}
       </div>
@@ -146,7 +192,9 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
                 {g.label}
               </div>
             )}
-            {g.items.map((it) => <NavLink key={it.to} it={it} collapsed={collapsed} />)}
+            {g.items.map((it) => (
+              <NavLink key={it.to} it={it} collapsed={collapsed} />
+            ))}
           </div>
         ))}
       </nav>
@@ -155,10 +203,14 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
       <div className="mt-3 space-y-2 border-t border-white/5 pt-3">
         {!collapsed ? (
           <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
-            <span className="relative inline-flex h-2 w-2 shrink-0"><span className="relative inline-flex h-2 w-2 rounded-full bg-muted-foreground" /></span>
+            <span className="relative inline-flex h-2 w-2 shrink-0">
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-muted-foreground" />
+            </span>
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[12px] font-medium">Gateway health</div>
-              <div className="truncate text-[11px] text-muted-foreground">See current status in the header</div>
+              <div className="truncate text-[11px] text-muted-foreground">
+                See current status in the header
+              </div>
             </div>
           </div>
         ) : (
@@ -174,7 +226,9 @@ function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground"
         >
-          <ChevronLeft className={`h-4 w-4 shrink-0 transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`} />
+          <ChevronLeft
+            className={`h-4 w-4 shrink-0 transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
+          />
           {!collapsed && <span>Collapse</span>}
         </button>
       </div>
@@ -191,7 +245,9 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
     if (!open) setQ("");
   }, [open]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     if (open) window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
@@ -219,32 +275,47 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
           >
             <div className="flex items-center gap-3 border-b border-white/5 px-4 py-3">
               <Search className="h-4 w-4 text-[var(--neon-cyan)]" />
-              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)}
-                     placeholder="Jump to a module, search anything…"
-                     className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/60 focus:outline-none" />
+              <input
+                ref={inputRef}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Jump to a module, search anything…"
+                className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/60 focus:outline-none"
+              />
               <kbd className="font-mono text-[10px] text-muted-foreground">ESC</kbd>
             </div>
             <div className="max-h-80 overflow-y-auto p-2">
               {items.length === 0 ? (
-                <div className="px-3 py-6 text-center text-sm text-muted-foreground">No results for "{q}"</div>
-              ) : items.map((it, i) => {
-                const Icon = it.icon;
-                return (
-                  <motion.button
-                    key={it.to}
-                    onClick={() => { navigate({ to: it.to }); onClose(); }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.02, duration: 0.2 }}
-                    whileHover={{ x: 2 }}
-                  >
-                    <Icon className="h-4 w-4 text-[var(--neon-cyan)]" />
-                    <span className="flex-1">{it.label}</span>
-                    {it.shortcut && <span className="font-mono text-[10px] text-muted-foreground">{it.shortcut}</span>}
-                  </motion.button>
-                );
-              })}
+                <div className="px-3 py-6 text-center text-sm text-muted-foreground">
+                  No results for "{q}"
+                </div>
+              ) : (
+                items.map((it, i) => {
+                  const Icon = it.icon;
+                  return (
+                    <motion.button
+                      key={it.to}
+                      onClick={() => {
+                        navigate({ to: it.to });
+                        onClose();
+                      }}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.02, duration: 0.2 }}
+                      whileHover={{ x: 2 }}
+                    >
+                      <Icon className="h-4 w-4 text-[var(--neon-cyan)]" />
+                      <span className="flex-1">{it.label}</span>
+                      {it.shortcut && (
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {it.shortcut}
+                        </span>
+                      )}
+                    </motion.button>
+                  );
+                })
+              )}
             </div>
           </motion.div>
         </motion.div>
@@ -257,28 +328,53 @@ function TopBar() {
   const [q, setQ] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dark, setDark] = useState(true);
-  const [health, setHealth] = useState<"Unknown" | "Operational" | "Degraded" | "Offline">("Unknown");
+  const [health, setHealth] = useState<"Unknown" | "Operational" | "Degraded" | "Offline">(
+    "Unknown",
+  );
   const navigate = useNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
     const check = async () => {
-      if (!API_BASE_URL) { if (active) setHealth("Unknown"); return; }
-      try { const response = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" }); const data = response.ok ? await response.json() : null; if (active) setHealth(data?.status === "healthy" ? "Operational" : data?.status === "degraded" ? "Degraded" : data?.status === "unhealthy" ? "Offline" : "Unknown"); }
-      catch { if (active) setHealth("Offline"); }
+      if (!API_BASE_URL) {
+        if (active) setHealth("Unknown");
+        return;
+      }
+      try {
+        const response = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+        const data = response.ok ? await response.json() : null;
+        if (active)
+          setHealth(
+            data?.status === "healthy"
+              ? "Operational"
+              : data?.status === "degraded"
+                ? "Degraded"
+                : data?.status === "unhealthy"
+                  ? "Offline"
+                  : "Unknown",
+          );
+      } catch {
+        if (active) setHealth("Offline");
+      }
     };
-    void check(); const timer = window.setInterval(check, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    void check();
+    const timer = window.setInterval(check, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault(); setPaletteOpen(true);
+        e.preventDefault();
+        setPaletteOpen(true);
       }
       if (e.key === "/" && document.activeElement?.tagName !== "INPUT") {
-        e.preventDefault(); searchRef.current?.focus();
+        e.preventDefault();
+        searchRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -305,12 +401,19 @@ function TopBar() {
       <div className="glass-panel flex items-center gap-3 px-3 py-2.5">
         {/* Workspace pill */}
         <button
-          onClick={() => toast.message("Workspace switcher", { description: "Core Platform / Orchestra Labs" })}
+          onClick={() =>
+            toast.message("Workspace switcher", { description: "Core Platform / Orchestra Labs" })
+          }
           className="flex shrink-0 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left hover:bg-white/[0.06]"
           aria-label="Switch workspace"
         >
-          <span className="grid h-8 w-8 place-items-center rounded-lg font-display text-[11px] font-bold text-[oklch(0.16_0.04_270)]"
-                style={{ background: "var(--gradient-violet-cyan)", boxShadow: "0 0 14px -4px var(--neon-violet)" }}>
+          <span
+            className="grid h-8 w-8 place-items-center rounded-lg font-display text-[11px] font-bold text-[oklch(0.16_0.04_270)]"
+            style={{
+              background: "var(--gradient-violet-cyan)",
+              boxShadow: "0 0 14px -4px var(--neon-violet)",
+            }}
+          >
             CP
           </span>
           <span className="hidden flex-col leading-tight sm:flex">
@@ -331,40 +434,85 @@ function TopBar() {
             className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.03] pl-9 pr-20 text-sm placeholder:text-muted-foreground/60 focus:border-[var(--neon-violet)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--neon-violet)]/20"
           />
           {q ? (
-            <button type="button" onClick={() => setQ("")} aria-label="Clear search"
-                    className="absolute right-2 grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-white/5 hover:text-foreground">
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              aria-label="Clear search"
+              className="absolute right-2 grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-white/5 hover:text-foreground"
+            >
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <button type="button" onClick={() => setPaletteOpen(true)}
-                    className="pointer-events-auto absolute right-2 hidden items-center gap-1 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-white/10 sm:flex"
-                    aria-label="Open command palette">
-              <span>Ctrl</span><span>K</span>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="pointer-events-auto absolute right-2 hidden items-center gap-1 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-white/10 sm:flex"
+              aria-label="Open command palette"
+            >
+              <span>Ctrl</span>
+              <span>K</span>
             </button>
           )}
         </form>
 
         {/* Right side */}
         <div className="flex shrink-0 items-center gap-2">
-          <span className={`hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium sm:flex ${health === "Operational" ? "border-[var(--neon-green)]/30 bg-[oklch(0.85_0.21_155/0.10)] text-[var(--neon-green)]" : health === "Degraded" ? "border-[var(--neon-amber)]/30 bg-[oklch(0.83_0.17_80/0.10)] text-[var(--neon-amber)]" : "border-white/10 bg-white/[0.04] text-muted-foreground"}`}>
+          <span
+            className={`hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium sm:flex ${health === "Operational" ? "border-[var(--neon-green)]/30 bg-[oklch(0.85_0.21_155/0.10)] text-[var(--neon-green)]" : health === "Degraded" ? "border-[var(--neon-amber)]/30 bg-[oklch(0.83_0.17_80/0.10)] text-[var(--neon-amber)]" : "border-white/10 bg-white/[0.04] text-muted-foreground"}`}
+          >
             <span className="relative inline-flex h-2 w-2">
-              <span className={`relative inline-flex h-2 w-2 rounded-full ${health === "Operational" ? "bg-[var(--neon-green)]" : health === "Degraded" ? "bg-[var(--neon-amber)]" : "bg-muted-foreground"}`} />
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full ${health === "Operational" ? "bg-[var(--neon-green)]" : health === "Degraded" ? "bg-[var(--neon-amber)]" : "bg-muted-foreground"}`}
+              />
             </span>
             {health}
           </span>
 
-          <button onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground" aria-label="Toggle theme" title="Toggle theme">
-            {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-[var(--neon-amber)]" />}
+          <button
+            onClick={toggleTheme}
+            className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+            aria-label="Toggle theme"
+            title="Toggle theme"
+          >
+            {dark ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Sun className="h-4 w-4 text-[var(--neon-amber)]" />
+            )}
           </button>
 
-          <Link to="/notifications" className="relative grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground" aria-label="Notifications">
+          <Link
+            to="/notifications"
+            className="relative grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+            aria-label="Notifications"
+          >
             <Bell className="h-4 w-4" />
           </Link>
-          <button onClick={() => void logout().catch((error) => toast.error(error instanceof Error ? error.message : "Unable to contact the server; your local session was cleared")).finally(() => navigate({ to: "/login" }))} className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground" aria-label="Log out" title="Log out"><LogOut className="h-4 w-4" /></button>
+          <button
+            onClick={() =>
+              void logout()
+                .catch((error) =>
+                  toast.error(
+                    error instanceof Error
+                      ? error.message
+                      : "Unable to contact the server; your local session was cleared",
+                  ),
+                )
+                .finally(() => navigate({ to: "/login" }))
+            }
+            className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
 
-          <Link to="/profile" aria-label="Profile"
-                className="grid h-9 w-9 place-items-center rounded-full font-display text-[11px] font-bold text-[oklch(0.16_0.04_270)] ring-1 ring-white/10 hover:brightness-110"
-                style={{ background: "var(--gradient-pink-violet)" }}>
+          <Link
+            to="/profile"
+            aria-label="Profile"
+            className="grid h-9 w-9 place-items-center rounded-full font-display text-[11px] font-bold text-[oklch(0.16_0.04_270)] ring-1 ring-white/10 hover:brightness-110"
+            style={{ background: "var(--gradient-pink-violet)" }}
+          >
             AO
           </Link>
         </div>
@@ -386,7 +534,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("orchestra-session", sync);
   }, []);
   useEffect(() => {
-    if (!authenticated && pathname !== "/login" && pathname !== "/register") void navigate({ to: "/login", search: { redirect: href } as never, replace: true });
+    if (!authenticated && pathname !== "/login" && pathname !== "/register")
+      void navigate({ to: "/login", search: { redirect: href } as never, replace: true });
   }, [authenticated, href, navigate, pathname]);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -397,7 +546,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.localStorage.setItem("orchestra.sidebar.collapsed", collapsed ? "1" : "0");
   }, [collapsed]);
 
-  if (!authenticated) return <main className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Redirecting to sign in…</main>;
+  if (!authenticated)
+    return (
+      <main className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">
+        Redirecting to sign in…
+      </main>
+    );
   return (
     <div className="dark relative min-h-screen text-foreground">
       <AmbientField />
@@ -405,10 +559,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
         <main className="min-w-0 flex-1 space-y-4">
           <TopBar />
-          {import.meta.env.VITE_DEMO_MODE === 'true' && (
+          {import.meta.env.VITE_DEMO_MODE === "true" && (
             <div className="flex items-center justify-between rounded-xl border border-[var(--neon-cyan)]/25 bg-[oklch(0.84_0.16_210/0.08)] px-3 py-2 text-xs">
               <span className="font-medium text-[var(--neon-cyan)]">DEMO MODE</span>
-              <span className="text-muted-foreground">Deterministic provider · No external AI API key required</span>
+              <span className="text-muted-foreground">
+                Deterministic provider · No external AI API key required
+              </span>
             </div>
           )}
           <PageTransition id={pathname}>{children}</PageTransition>
@@ -416,13 +572,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
-
 }
 
 /* ---------- Shared building blocks for module pages ---------- */
 
 export function PageHero({
-  eyebrow, title, subtitle, accent = "var(--neon-violet)", actions,
+  eyebrow,
+  title,
+  subtitle,
+  accent = "var(--neon-violet)",
+  actions,
 }: {
   eyebrow: string;
   title: string;
@@ -438,10 +597,14 @@ export function PageHero({
       transition={{ duration: 0.55, ease: EASE }}
     >
       <div className="absolute inset-0 grid-bg opacity-25" />
-      <div className="absolute -left-20 -top-24 h-72 w-72 rounded-full blur-3xl animate-float-orb"
-           style={{ background: `${accent}`, opacity: 0.28 }} />
-      <div className="absolute -right-16 -bottom-24 h-80 w-80 rounded-full blur-3xl animate-float-orb"
-           style={{ background: "oklch(0.84 0.16 210 / 0.25)", animationDelay: "2s" }} />
+      <div
+        className="absolute -left-20 -top-24 h-72 w-72 rounded-full blur-3xl animate-float-orb"
+        style={{ background: `${accent}`, opacity: 0.28 }}
+      />
+      <div
+        className="absolute -right-16 -bottom-24 h-80 w-80 rounded-full blur-3xl animate-float-orb"
+        style={{ background: "oklch(0.84 0.16 210 / 0.25)", animationDelay: "2s" }}
+      />
       <div className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent animate-sheen" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -452,7 +615,10 @@ export function PageHero({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.05 }}
           >
-            <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: accent, color: accent }} />
+            <span
+              className="h-1.5 w-1.5 rounded-full animate-pulse-dot"
+              style={{ background: accent, color: accent }}
+            />
             {eyebrow}
           </motion.div>
           <motion.h1
@@ -490,7 +656,11 @@ export function PageHero({
 }
 
 export function StatCard({
-  label, value, delta, color = "var(--neon-violet)", icon: Icon,
+  label,
+  value,
+  delta,
+  color = "var(--neon-violet)",
+  icon: Icon,
 }: {
   label: string;
   value: string;
@@ -508,26 +678,44 @@ export function StatCard({
       whileHover={{ y: -3, borderColor: "oklch(0.82 0.16 210 / 0.3)" }}
       transition={{ duration: 0.4, ease: EASE }}
     >
-      <div className="absolute inset-x-0 -top-px h-px transition-opacity"
-           style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }} />
-      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-60"
-           style={{ background: color }} />
+      <div
+        className="absolute inset-x-0 -top-px h-px transition-opacity"
+        style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }}
+      />
+      <div
+        className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-60"
+        style={{ background: color }}
+      />
       <div className="relative flex items-start justify-between">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
-          <div className="mt-1 font-display text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            {label}
+          </div>
+          <div className="mt-1 font-display text-2xl font-semibold tabular-nums tracking-tight">
+            {value}
+          </div>
         </div>
         {Icon && (
-          <div className="grid h-10 w-10 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110"
-               style={{ background: `${color}1f`, color, boxShadow: `0 0 22px -8px ${color}, inset 0 0 0 1px ${color}33` }}>
+          <div
+            className="grid h-10 w-10 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110"
+            style={{
+              background: `${color}1f`,
+              color,
+              boxShadow: `0 0 22px -8px ${color}, inset 0 0 0 1px ${color}33`,
+            }}
+          >
             <Icon className="h-4 w-4" />
           </div>
         )}
       </div>
       {delta && (
-        <span className={`relative mt-3 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
-          positive ? "text-[var(--neon-green)] bg-[oklch(0.85_0.21_155/0.12)]" : "text-[var(--neon-red)] bg-[oklch(0.7_0.25_25/0.12)]"
-        }`}>
+        <span
+          className={`relative mt-3 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+            positive
+              ? "text-[var(--neon-green)] bg-[oklch(0.85_0.21_155/0.12)]"
+              : "text-[var(--neon-red)] bg-[oklch(0.7_0.25_25/0.12)]"
+          }`}
+        >
           {delta}
         </span>
       )}
@@ -536,7 +724,11 @@ export function StatCard({
 }
 
 export function Panel({
-  title, eyebrow, actions, children, className = "",
+  title,
+  eyebrow,
+  actions,
+  children,
+  className = "",
 }: {
   title?: string;
   eyebrow?: string;
@@ -557,9 +749,13 @@ export function Panel({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             {eyebrow && (
-              <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</div>
+              <div className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                {eyebrow}
+              </div>
             )}
-            {title && <div className="font-display text-lg font-semibold tracking-tight">{title}</div>}
+            {title && (
+              <div className="font-display text-lg font-semibold tracking-tight">{title}</div>
+            )}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
@@ -572,7 +768,13 @@ export function Panel({
 /* ---------- Reusable Modal primitive (ESC, outside-click, focus, no-scroll) ---------- */
 
 export function Modal({
-  open, onClose, title, description, children, footer, size = "md",
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = "md",
 }: {
   open: boolean;
   onClose: () => void;
@@ -584,7 +786,9 @@ export function Modal({
 }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -598,7 +802,9 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          role="dialog" aria-modal="true" aria-label={title}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={onClose}
           initial={{ opacity: 0 }}
@@ -614,17 +820,29 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={springSnappy}
           >
-            <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-white/5 hover:text-foreground">
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-white/5 hover:text-foreground"
+            >
               <X className="h-4 w-4" />
             </button>
             {(title || description) && (
               <div className="border-b border-white/5 px-5 py-4">
-                {title && <div className="font-display text-base font-semibold tracking-tight">{title}</div>}
-                {description && <div className="mt-1 text-xs text-muted-foreground">{description}</div>}
+                {title && (
+                  <div className="font-display text-base font-semibold tracking-tight">{title}</div>
+                )}
+                {description && (
+                  <div className="mt-1 text-xs text-muted-foreground">{description}</div>
+                )}
               </div>
             )}
             <div className="px-5 py-4">{children}</div>
-            {footer && <div className="flex items-center justify-end gap-2 border-t border-white/5 bg-white/[0.02] px-5 py-3">{footer}</div>}
+            {footer && (
+              <div className="flex items-center justify-end gap-2 border-t border-white/5 bg-white/[0.02] px-5 py-3">
+                {footer}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}
@@ -633,16 +851,25 @@ export function Modal({
 }
 
 export function Btn({
-  variant = "primary", className = "", ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
-  const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none";
+  variant = "primary",
+  className = "",
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "danger" | "ghost";
+}) {
+  const base =
+    "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none";
   const v = {
     primary: "text-[oklch(0.16_0.04_270)] hover:brightness-110",
     secondary: "border border-white/10 bg-white/[0.04] text-foreground hover:bg-white/[0.08]",
-    danger: "border border-[var(--neon-red)]/40 bg-[oklch(0.7_0.25_25/0.12)] text-[var(--neon-red)] hover:bg-[oklch(0.7_0.25_25/0.22)]",
+    danger:
+      "border border-[var(--neon-red)]/40 bg-[oklch(0.7_0.25_25/0.12)] text-[var(--neon-red)] hover:bg-[oklch(0.7_0.25_25/0.22)]",
     ghost: "text-muted-foreground hover:bg-white/5 hover:text-foreground",
   }[variant];
-  const style = variant === "primary" ? { background: "var(--gradient-violet-cyan)", boxShadow: "var(--shadow-glow-violet)" } : undefined;
+  const style =
+    variant === "primary"
+      ? { background: "var(--gradient-violet-cyan)", boxShadow: "var(--shadow-glow-violet)" }
+      : undefined;
   return (
     <motion.button
       className={`${base} ${v} ${className}`}
@@ -650,7 +877,7 @@ export function Btn({
       whileHover={rest.disabled ? undefined : { scale: 1.02 }}
       whileTap={rest.disabled ? undefined : { scale: 0.97 }}
       transition={springSnappy}
-      {...(rest as any)}
+      {...(rest as React.ComponentProps<typeof motion.button>)}
     />
   );
 }

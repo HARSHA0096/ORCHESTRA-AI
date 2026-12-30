@@ -10,7 +10,13 @@ export const Route = createFileRoute("/api/history")({
   server: {
     handlers: {
       GET: async () => {
-        return json({ error: "This endpoint is retired. Use the authenticated /api/v1/history endpoint with a project context." }, 410);
+        return json(
+          {
+            error:
+              "This endpoint is retired. Use the authenticated /api/v1/history endpoint with a project context.",
+          },
+          410,
+        );
       },
     },
   },

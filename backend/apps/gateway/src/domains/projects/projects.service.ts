@@ -1,7 +1,11 @@
 import { ConflictError, NotFoundError, ErrorCode } from '@orchestra/errors';
 import { eventBus } from '@orchestra/events';
 import { slugify, paginate, buildPaginatedMeta } from '@orchestra/shared';
-import type { CreateProjectInput, UpdateProjectInput, PaginationInput } from '@orchestra/validation';
+import type {
+  CreateProjectInput,
+  UpdateProjectInput,
+  PaginationInput,
+} from '@orchestra/validation';
 import { ProjectsRepository } from './projects.repository.js';
 
 export class ProjectsService {
@@ -10,9 +14,18 @@ export class ProjectsService {
   async create(orgId: string, userId: string, input: CreateProjectInput) {
     const slug = input.slug ?? slugify(input.name);
     const existing = await this.repo.findBySlugAndOrg(slug, orgId);
-    if (existing) throw new ConflictError('Project slug already exists in this organization', ErrorCode.PROJECT_SLUG_EXISTS);
+    if (existing)
+      throw new ConflictError(
+        'Project slug already exists in this organization',
+        ErrorCode.PROJECT_SLUG_EXISTS,
+      );
 
-    const project = await this.repo.create({ name: input.name, slug, description: input.description, organizationId: orgId });
+    const project = await this.repo.create({
+      name: input.name,
+      slug,
+      description: input.description,
+      organizationId: orgId,
+    });
     await this.repo.addMember(userId, project.id);
     eventBus.emit('project.created', { projectId: project.id, orgId });
     return project;

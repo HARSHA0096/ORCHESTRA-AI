@@ -19,7 +19,10 @@ export class ProviderManager {
       log.warn({ provider: adapter.name }, 'Provider already registered, replacing');
     }
     this.providers.set(adapter.name, adapter);
-    log.info({ provider: adapter.name, displayName: adapter.displayName, type: adapter.type }, 'Provider registered');
+    log.info(
+      { provider: adapter.name, displayName: adapter.displayName, type: adapter.type },
+      'Provider registered',
+    );
   }
 
   unregisterProvider(name: string): boolean {
@@ -38,7 +41,9 @@ export class ProviderManager {
   getProvider(name: string): IProviderAdapter {
     const provider = this.providers.get(name);
     if (!provider) {
-      throw new Error(`Provider "${name}" not found. Available: ${this.getProviderNames().join(', ')}`);
+      throw new Error(
+        `Provider "${name}" not found. Available: ${this.getProviderNames().join(', ')}`,
+      );
     }
     return provider;
   }
@@ -60,6 +65,16 @@ export class ProviderManager {
     return this.providers.size;
   }
 
+  /** Providers that can really serve requests (real or demo adapters). */
+  listUsableProviders(): IProviderAdapter[] {
+    return this.listProviders().filter((p) => p.connectionStatus !== 'not-connected');
+  }
+
+  /** Registered stub providers that must not be presented as live. */
+  listNotConnectedProviders(): IProviderAdapter[] {
+    return this.listProviders().filter((p) => p.connectionStatus === 'not-connected');
+  }
+
   // ── Provider Info ─────────────────────────────
   async getProviderInfo(name: string): Promise<ProviderInfo> {
     const adapter = this.getProvider(name);
@@ -68,7 +83,8 @@ export class ProviderManager {
       name: adapter.name,
       displayName: adapter.displayName,
       type: adapter.type,
-      status: 'active',
+      status: adapter.connectionStatus === 'not-connected' ? 'not-connected' : 'active',
+      connectionStatus: adapter.connectionStatus,
       capabilities: adapter.getCapabilities(),
       models,
     };
@@ -83,7 +99,8 @@ export class ProviderManager {
           name: adapter.name,
           displayName: adapter.displayName,
           type: adapter.type,
-          status: 'active',
+          status: adapter.connectionStatus === 'not-connected' ? 'not-connected' : 'active',
+          connectionStatus: adapter.connectionStatus,
           capabilities: adapter.getCapabilities(),
           models,
         });
@@ -93,7 +110,8 @@ export class ProviderManager {
           name: adapter.name,
           displayName: adapter.displayName,
           type: adapter.type,
-          status: 'degraded',
+          status: adapter.connectionStatus === 'not-connected' ? 'not-connected' : 'degraded',
+          connectionStatus: adapter.connectionStatus,
           capabilities: adapter.getCapabilities(),
           models: [],
         });

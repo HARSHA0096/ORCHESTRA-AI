@@ -18,13 +18,27 @@ export class ProvidersService {
     return provider;
   }
 
-  async createProvider(input: { name: string; displayName: string; type: 'OPENAI' | 'ANTHROPIC' | 'GOOGLE' | 'AZURE' | 'COHERE' | 'MISTRAL' | 'META' | 'CUSTOM'; baseUrl?: string; description?: string }) {
+  async createProvider(input: {
+    name: string;
+    displayName: string;
+    type: 'OPENAI' | 'ANTHROPIC' | 'GOOGLE' | 'AZURE' | 'COHERE' | 'MISTRAL' | 'META' | 'CUSTOM';
+    baseUrl?: string;
+    description?: string;
+  }) {
     const existing = await this.repo.findByName(input.name);
     if (existing) throw new ConflictError('Provider name already exists', ErrorCode.CONFLICT);
     return this.repo.create(input);
   }
 
-  async updateProvider(id: string, input: { displayName?: string; status?: 'ACTIVE' | 'INACTIVE' | 'DEGRADED'; baseUrl?: string; description?: string }) {
+  async updateProvider(
+    id: string,
+    input: {
+      displayName?: string;
+      status?: 'ACTIVE' | 'INACTIVE' | 'DEGRADED';
+      baseUrl?: string;
+      description?: string;
+    },
+  ) {
     const provider = await this.repo.findById(id);
     if (!provider) throw new NotFoundError('Provider not found', ErrorCode.PROVIDER_NOT_FOUND);
     return this.repo.update(id, input);

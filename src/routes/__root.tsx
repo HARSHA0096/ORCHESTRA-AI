@@ -79,21 +79,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Orchestra AI — Mission Control for Enterprise AI" },
-      { name: "description", content: "Orchestra AI is the mission control center for enterprise AI: security, cost intelligence, model routing, self-healing, and observability in one futuristic dashboard." },
+      {
+        name: "description",
+        content:
+          "Orchestra AI is the mission control center for enterprise AI: security, cost intelligence, model routing, self-healing, and observability in one futuristic dashboard.",
+      },
       { name: "author", content: "Orchestra AI" },
       { name: "theme-color", content: "#0b0a1f" },
       { property: "og:title", content: "Orchestra AI — Mission Control for Enterprise AI" },
-      { property: "og:description", content: "Orchestra AI is the mission control center for enterprise AI: security, cost intelligence, model routing, self-healing, and observability in one futuristic dashboard." },
+      {
+        property: "og:description",
+        content:
+          "Orchestra AI is the mission control center for enterprise AI: security, cost intelligence, model routing, self-healing, and observability in one futuristic dashboard.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Orchestra AI — Mission Control for Enterprise AI" },
-      { name: "twitter:description", content: "Orchestra AI is the mission control center for enterprise AI: security, cost intelligence, model routing, self-healing, and observability in one futuristic dashboard." },
+      {
+        name: "twitter:description",
+        content:
+          "Orchestra AI is the mission control center for enterprise AI: security, cost intelligence, model routing, self-healing, and observability in one futuristic dashboard.",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
+      },
     ],
   }),
 

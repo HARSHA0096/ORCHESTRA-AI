@@ -12,7 +12,10 @@ describe('production environment safeguards', () => {
   };
 
   it('rejects placeholder secrets', () => {
-    const result = envSchema.safeParse({ ...base, JWT_SECRET: 'change-this-to-a-very-long-random-secret-at-least-32-chars' });
+    const result = envSchema.safeParse({
+      ...base,
+      JWT_SECRET: 'change-this-to-a-very-long-random-secret-at-least-32-chars',
+    });
     expect(result.success).toBe(false);
   });
 
@@ -23,7 +26,9 @@ describe('production environment safeguards', () => {
 
   it('rejects wildcard or localhost CORS in production', () => {
     expect(envSchema.safeParse({ ...base, CORS_ORIGINS: '*' }).success).toBe(false);
-    expect(envSchema.safeParse({ ...base, CORS_ORIGINS: 'http://localhost:8080' }).success).toBe(false);
+    expect(envSchema.safeParse({ ...base, CORS_ORIGINS: 'http://localhost:8080' }).success).toBe(
+      false,
+    );
   });
 
   it('accepts explicit production configuration', () => {

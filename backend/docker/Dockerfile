@@ -31,8 +31,11 @@ RUN addgroup -S orchestra && adduser -S orchestra -G orchestra
 WORKDIR /app
 
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/apps/gateway/dist ./apps/gateway/dist
-COPY --from=build /app/apps/gateway/package.json ./apps/gateway/
+# Copy the full workspace apps/packages (dist + their node_modules): pnpm links
+# @orchestra/* and gateway dependencies (fastify, etc.) into each workspace
+# package's node_modules, so copying only dist/ would leave the production
+# image unable to resolve its imports.
+COPY --from=build /app/apps ./apps
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/package.json ./
