@@ -36,15 +36,17 @@ export class GatewayService {
     registry.registerDefaults();
 
     this.eventBus = options.eventBus ?? { emit: () => true };
-    this.pipelineOrchestrator = options.pipelineOrchestrator ?? new PipelineOrchestrator([
-      new ValidationStage(),
-      new SecurityStage(),
-      new CostStage(),
-      new RoutingStage(),
-      new ProviderStage(manager),
-      new ResponseStage(),
-      new ObservabilityStage(),
-    ]);
+    this.pipelineOrchestrator =
+      options.pipelineOrchestrator ??
+      new PipelineOrchestrator([
+        new ValidationStage(),
+        new SecurityStage(),
+        new CostStage(),
+        new RoutingStage(),
+        new ProviderStage(manager),
+        new ResponseStage(),
+        new ObservabilityStage(),
+      ]);
     this.executionEngine = new ExecutionEngine(this.pipelineOrchestrator);
     this.responseHandler = new ResponseHandler();
   }
@@ -99,11 +101,14 @@ export class GatewayService {
       stages: [],
     };
 
-    this.eventBus.emit('execution.started' as never, {
-      requestId,
-      correlationId,
-      provider: input.provider,
-    } as never);
+    this.eventBus.emit(
+      'execution.started' as never,
+      {
+        requestId,
+        correlationId,
+        provider: input.provider,
+      } as never,
+    );
 
     const retryEngine = new RetryEngine();
     const streamingEngine = new StreamingEngine();
@@ -111,7 +116,11 @@ export class GatewayService {
 
     let executedContext: ExecutionContext;
     try {
-      executedContext = await retryEngine.execute(async () => this.executionEngine.startExecution(context), 2, 100);
+      executedContext = await retryEngine.execute(
+        async () => this.executionEngine.startExecution(context),
+        2,
+        100,
+      );
     } catch (error) {
       context.error ??= {
         code: 'GATEWAY_ERROR',
